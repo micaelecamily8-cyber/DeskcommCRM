@@ -42,3 +42,25 @@ Na prova sem seletor, o Edge abriu o aplicativo local com um administrador fict�
 | Distinguir uma regra | Ao pedir uma ligação no dia seguinte sempre que um negócio chegasse a Orçamento, a IA orientou configurar uma automação. A contagem de tarefas permaneceu em uma. |
 
 O teste terminou com remoção do usuário e da tarefa temporários e restauração das preferências. Os testes de componente cobrem também a edição das sugestões antes do envio. As capturas são da janela e do formulário, com dados fictícios.
+
+## Consultas e revisão de planos
+
+A janela consulta vínculos da tarefa, horários de aviso, regras e conexões conforme o acesso da pessoa. O diagnóstico não reenvia mensagens. A mudança de prazo usa a versão da tarefa consultada. Uma tarefa avulsa continua pelo formulário nativo.
+
+Para incluir contatos em um funil e agendar tarefas vinculadas, a conversa apresenta uma revisão ordenada. O operador pode confirmar um passo ou a sequência. A pausa ou retomada de uma regra simples de etiquetas exige revisão própria. A assinatura do plano protege o conteúdo revisado. O servidor reconfere o acesso e o estado relevante antes de executar. Ao mudar de tela, a revisão anterior fica inativa. A retomada persistente em outra sessão é uma entrega posterior.
+
+O plano vale por 15 minutos e comporta até quatro contatos, seis passos por contato e doze operações no total. O operador pode interromper a sequência após o passo em andamento. Se a IA pedir mais de uma revisão independente na mesma resposta, a janela pergunta por onde começar. Um plano com várias ações vinculadas segue em uma só revisão.
+
+### Prova dos planos no laboratório
+
+Usamos a janela do aplicativo local, um gestor temporário, a IA configurada para a conversa e o banco de teste. As capturas mostram a janela em telas de 1280 e 375 px. Os nomes e registros são fictícios.
+
+| Pedido ou situação | O que conferimos |
+| --- | --- |
+| Colocar duas pessoas no funil da oficina e ligar para cada uma | [Quatro passos](../../evidence/conversa-do-operador/plano-1280.png). Antes da confirmação havia zero negócios e tarefas do ensaio. O primeiro aceite criou um negócio. |
+| Dois contatos com o mesmo nome, perda do papel de gestor e edição durante a revisão | A busca ambígua não gerou plano. A API negou a confirmação sem permissão (403). Alterar um contato em paralelo [encerrou a revisão](../../evidence/conversa-do-operador/conflito-375.png) (409). Nenhum dos casos gravou negócios ou tarefas. |
+| Perda da resposta depois de o servidor criar a primeira tarefa | [Conferir sem repetir](../../evidence/conversa-do-operador/interrupcao-1280.png) recuperou o segundo passo mantendo um negócio e uma tarefa. Após nova confirmação, a [janela no celular](../../evidence/conversa-do-operador/concluido-375.png) e a consulta ao banco mostraram os dois pares. Conferimos contato, vínculo, etapa, responsável, título e horário. |
+| Adiar apenas a tarefa de ajustar os freios | O prazo original continuou até a [confirmação](../../evidence/conversa-do-operador/prazo-1280.png). A [releitura](../../evidence/conversa-do-operador/prazo-conferido-1280.png) e o banco indicaram 17 de fevereiro de 2027 às 10h15 em São Paulo. A outra tarefa manteve o prazo anterior. |
+| Mudar o estado de uma regra de etiquetas | Confirmamos a [reativação](../../evidence/conversa-do-operador/regra-1280.png) e depois a [pausa](../../evidence/conversa-do-operador/pausa-375.png). A leitura da regra conferiu o estado antes e depois de cada aceite. Nenhum contato tinha a etiqueta de entrada. O disparo do motor fica fora desta prova. |
+
+Após cada ensaio, o módulo e a preferência do modelo voltaram ao estado anterior. Removemos o usuário e os cadastros fictícios. Os registros de auditoria e consumo seguem a retenção normal do sistema.
