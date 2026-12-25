@@ -13,7 +13,9 @@ beforeEach(() => {
   HTMLElement.prototype.scrollIntoView ??= () => {};
 });
 afterEach(cleanup);
-function revisar() {
+const ana = { contact_id: "a", contato: "Ana", lead_id: "a1", negocio: "Plano anual" };
+const outra = { contact_id: "b", contato: "Ana", lead_id: "b2", negocio: "Plano mensal" };
+function revisar(comVinculo = false) {
   const concluir = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -24,6 +26,7 @@ function revisar() {
           hora: "14:30",
           prazo: "2026-12-15",
           para_mim: true,
+          opcoes: comVinculo ? [ana, outra] : undefined,
         }}
         chave="chave-da-previa"
         organizacao="org"
@@ -32,11 +35,69 @@ function revisar() {
       />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Revisar tarefa" }));
+  if (comVinculo) {
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Ana · Plano anual" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Ana · Plano mensal" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Ana · Plano mensal");
+  } else fireEvent.click(screen.getByRole("button", { name: "Revisar tarefa" }));
   expect(screen.getByLabelText("Horário")).toHaveValue("14:30");
   expect(apiClient.post).not.toHaveBeenCalled();
   return concluir;
 }
+it.each([true, false])(
+  "só confirma o vínculo escolhido entre homônimos se coincidir com a releitura: %s",
+  async (confere) => {
+    const concluir = revisar(true);
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { task: { id: "criada" } } });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        tasks: [
+          {
+            organization_id: "org",
+            id: "criada",
+            title: "Ligar",
+            contact_id: confere ? "b" : "a",
+            lead_id: "b2",
+            lead: { id: "b2", contact_id: "b", title: "Plano mensal" },
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(concluir).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(apiClient.post).mock.calls[0]?.[1]).toMatchObject({
+      contact_id: "b",
+      lead_id: "b2",
+      vinculo: outra,
+    });
+    if (confere)
+      expect(concluir).toHaveBeenCalledWith(
+        expect.stringContaining("conferida"),
+        true,
+        "Ana · Plano mensal",
+      );
+    else
+      expect(concluir).toHaveBeenCalledWith(
+        expect.stringContaining("vínculo não foi confirmado"),
+        true,
+      );
+  },
+);
+it("se a confirmação demora, mantém o formulário e repete com a chave original", async () => {
+  const concluir = revisar(true);
+  vi.mocked(apiClient.post)
+    .mockRejectedValueOnce(new DOMException("Demora", "TimeoutError"))
+    .mockResolvedValueOnce({ data: { task: { id: "criada" } } });
+  vi.mocked(apiClient.get).mockResolvedValue({ data: { tasks: [] } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  await screen.findByText(/A confirmação não chegou/);
+  expect(concluir).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(concluir).toHaveBeenCalledTimes(1));
+  const [primeira, segunda] = vi.mocked(apiClient.post).mock.calls;
+  expect(segunda).toEqual(primeira);
+});
 it("cancelar a revisão não cria a tarefa", () => {
   const concluir = revisar();
   fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
