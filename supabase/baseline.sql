@@ -101088,8 +101088,10 @@ begin
 end $$;
 revoke execute on function public.fn_organizacao_da_linha_so_pelo_servidor() from public, anon, authenticated, service_role;
 
--- Espelho de supabase/migrations/20261225220000_9812_retomada_de_planos_do_assistente.sql.
--- manifest: Guarda por sete dias as revisões iniciadas pelo operador para conferir e retomar seus passos em outra sessão.
+-- As migrations 9811 e 9812 redefinem a mesma função. A 9813 reúne as duas e aplica as restrições uma vez.
+-- ---- espaços e revisões do assistente (migration 9813) ----
+-- Espelho de supabase/migrations/20261226121000_9813_studio_e_progresso_do_assistente.sql.
+-- manifest: Mantém mapas, históricos privados e retomada de planos juntos ao instalar ou atualizar o módulo opcional do assistente.
 
 create or replace function public.fn_studio_provisionar()
 returns void language plpgsql security definer set search_path = public, pg_temp
@@ -101113,6 +101115,40 @@ begin
   create policy conversa_privada
     on public.canvas_ai_histories as restrictive for all to authenticated
     using (false) with check (false);
+
+  create table if not exists public.studio_spaces (
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references public.organizations(id) on delete cascade,
+    created_by uuid references auth.users(id) on delete set null,
+    name text not null check (char_length(btrim(name)) between 1 and 140),
+    graph jsonb not null check (jsonb_typeof(graph) = 'object'),
+    viewport jsonb not null check (jsonb_typeof(viewport) = 'object'),
+    connection_style text not null check (connection_style in ('angular','suave','fluida')),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  );
+  create unique index if not exists studio_spaces_org_id_idx on public.studio_spaces(organization_id, id);
+  create index if not exists studio_spaces_recent_idx on public.studio_spaces(organization_id, updated_at desc);
+  alter table public.studio_spaces enable row level security;
+  revoke all on public.studio_spaces from public, anon, authenticated;
+  grant all on public.studio_spaces to service_role;
+  drop policy if exists espaco_pela_rota on public.studio_spaces;
+  -- O atualizador até a v1.63.0 lê cada linha como uma regra obrigatória (ver #1906).
+  create policy espaco_pela_rota
+    on public.studio_spaces as restrictive for all to authenticated
+    using (false) with check (false);
+
+  alter table public.canvas_ai_histories drop constraint if exists canvas_ai_histories_surface_check;
+  alter table public.canvas_ai_histories add constraint canvas_ai_histories_surface_check
+    check (surface in ('followup','automation','studio'));
+  -- A FK vale apenas para o Studio. Bloqueia conversas órfãs mesmo se uma resposta
+  -- chegar depois da exclusão do espaço. Não afeta os outros dois editores.
+  alter table public.canvas_ai_histories add column if not exists studio_space_id uuid
+    generated always as (case when surface = 'studio' then resource_id end) stored;
+  alter table public.canvas_ai_histories drop constraint if exists canvas_ai_histories_studio_fk;
+  alter table public.canvas_ai_histories add constraint canvas_ai_histories_studio_fk
+    foreign key (organization_id,studio_space_id) references public.studio_spaces(organization_id,id) on delete cascade;
+
   create table if not exists public.assistant_plan_progress (
     organization_id uuid not null references public.organizations(id) on delete cascade,
     user_id uuid not null references auth.users(id) on delete cascade,
@@ -101143,6 +101179,8 @@ begin
   end if;
 end;
 $atualizar$;
+
+notify pgrst, 'reload schema';
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --

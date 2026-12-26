@@ -322,6 +322,12 @@ const PROVA_DE_MODULO: Record<string, { readonly arquivo: string; readonly razao
     arquivo: "tests/invariants/assistente-progresso-do-plano.test.ts",
     razao: "A rota serializa o passo confirmado. A tabela recusa leitura e gravação por anon e authenticated e mantém RLS restritiva e retenção fixa.",
   },
+  studio_spaces: {
+    arquivo: "tests/invariants/studio-espacos.test.ts",
+    razao:
+      "Gestores usam as rotas do módulo. A tabela recusa acesso direto de anon e authenticated. " +
+      "A chave composta impede uma conversa de outra empresa e a exclusão preserva os demais editores.",
+  },
   canvas_ai_histories: {
     arquivo: "tests/invariants/assistente-historico-dos-editores.test.ts",
     razao:

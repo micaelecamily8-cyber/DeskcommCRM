@@ -143,3 +143,19 @@ Em outra empresa temporária, o consumidor de automações processou três mudan
 No navegador, a [atribuição em 1280 px](../../evidence/conversa-do-operador/diagnostico-vendedor-1280.png) chegou ao [negócio conferido](../../evidence/conversa-do-operador/diagnostico-vendedor-conferido-1280.png). A [reposição em 375 px](../../evidence/conversa-do-operador/diagnostico-reposicao-375.png) chegou à [tarefa conferida](../../evidence/conversa-do-operador/diagnostico-reposicao-conferida-375.png). Os cliques passaram pelos handlers reais em um processo de teste com sessão de uma empresa descartável. A resposta do modelo foi simulada para selecionar as ferramentas. A prova mede a revisão, as permissões e a gravação no banco de teste. A interpretação pelo provedor ainda precisa de validação.
 
 Em outro ensaio com empresa temporária, o serviço nativo de movimentação do funil emitiu os eventos. A fila consumiu as mudanças para três negócios. O caso fora da etapa ficou de fora. O caso sem vendedor teve atribuição e reposição em revisões distintas. Ao sair e voltar à etapa, o mesmo negócio recebeu uma única tarefa automática além da reposição. O diagnóstico confirmou a tarefa pelo recibo da nova execução. A troca de contexto de empresa ou de usuário, a proposta adulterada e a revisão desatualizada foram recusadas.
+
+## Instalação conjunta do Studio e da retomada
+
+A instalação do módulo chama `fn_studio_provisionar()`. A definição final reúne os espaços do Studio,
+o histórico privado dos editores e o progresso de cada plano. Instalar o módulo mantém a escolha
+de cada empresa. A empresa nova começa com o assistente desligado.
+
+As duas contribuições redefinem essa função. Na integração, o apêndice do baseline usa o corpo
+consolidado uma única vez para evitar recriar as restrições do histórico. Ao atualizar, a chamada
+só ocorre se o módulo já estiver instalado. A remoção de um mapa apaga o histórico associado ao
+mapa sem encerrar os planos do operador. Os prazos são de 24 horas para a conversa e sete dias
+para o progresso. A rotina de retenção trata os dois prazos.
+
+Ao integrar uma nova versão, confira a última definição no banco e exercite reinstalação com
+dados no teste [Studio e planos](../../tests/invariants/assistente-studio-e-planos.test.ts).
+Confira também instalação limpa e atualização a partir de cada contribuição isolada.
