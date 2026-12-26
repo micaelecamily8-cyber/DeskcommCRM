@@ -242,3 +242,26 @@ não comprova um envio ou que uma regra funcionará no próximo evento. Os teste
 [progresso](../../lib/assistente-gerencial/progresso-do-plano.test.ts),
 [rota](../../app/api/v1/assistente-gerencial/conversa/route.test.ts) e
 [janela](../../components/assistente-gerencial/AssistenteFlutuante.test.tsx) exercitam esse limite.
+
+### Como verificar pedidos compostos com o provedor da empresa
+
+Use uma organização de laboratório sem canais reais ou regras ativas e dados fictícios
+com nomes exclusivos. Observe o banco antes da primeira confirmação e depois de cada passo.
+Os exemplos são casos de teste e não devem determinar o roteiro da conversa.
+
+- Peça um novo funil com duas etapas, a abertura de uma oportunidade nele e uma tarefa
+  ligada a ela, para a própria pessoa em horário local. Após criar o funil, retome em
+  outra sessão da mesma pessoa. Confira a sequência negócio e tarefa na mesma proposta,
+  o vínculo pelo identificador do negócio, o responsável e a data com fuso. Repita a
+  confirmação inicial e confira que há apenas um funil.
+- Com dois contatos de uma etiqueta e um de fora, peça um novo funil e uma oportunidade
+  para cada contato da etiqueta. Renomeie a etapa no laboratório depois da proposta e
+  antes de confirmar. A confirmação antiga deve parar sem criar negócios. Restaure a
+  etapa, solicite uma revisão nova e confira a seleção pelos identificadores dos contatos.
+- Peça dois atendentes em rascunho e uma regra pausada que, a cada entrada numa etapa
+  específica, gere uma tarefa para o vendedor dali a dois dias. Confira os vínculos, o
+  prazo relativo e a ausência de tarefas avulsas. Pergunte por que essa regra não está
+  funcionando, citando apenas o nome. A resposta deve informar o estado consultado antes
+  de pedir dados de um caso específico. Não deve atribuir uma falha antiga à pausa atual.
+- Peça visitas para pessoas e horários não identificados. O assistente deve perguntar
+  pelos dados ausentes sem propor gravação nem escolher contatos por conta própria.
