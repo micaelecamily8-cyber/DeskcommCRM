@@ -1113,4 +1113,461 @@ export const TEXTOS_PLANOS_DO_OPERADOR = {
     es: "Mover negocio",
     en: "Move deal",
   },
+  "Confira o gatilho, os filtros e as ações desta regra no editor antes de mudar seu estado.": {
+    es: "Revisa el disparador, los filtros y las acciones de la regla en el editor antes de cambiar su estado.",
+    en: "Review this rule's trigger, filters and actions in the editor before changing its status.",
+  },
+  "Abra o follow-up e confira a publicação antes de ativar a regra.": {
+    es: "Abre el seguimiento y comprueba su publicación antes de activar la regla.",
+    en: "Open the follow-up and check its published version before activating the rule.",
+  },
+  "Confira a versão publicada do follow-up no editor.": {
+    es: "Comprueba la versión publicada del seguimiento en el editor.",
+    en: "Check the published follow-up version in the editor.",
+  },
+  "Escolha pelo nome uma conexão de saída da empresa em Conexões.": {
+    es: "Elija por nombre una conexión de salida de la empresa en Conexiones.",
+    en: "Choose an outgoing company connection by name in Connections.",
+  },
+  "O canal de saída está desconectado. Confira a conexão antes de continuar.": {
+    es: "El canal de salida está desconectado. Revise la conexión antes de continuar.",
+    en: "The outgoing channel is disconnected. Check the connection before continuing.",
+  },
+  "Este canal exige um modelo aprovado para iniciar a conversa. Revise o modelo pelo CRM.": {
+    es: "Este canal requiere una plantilla aprobada para iniciar la conversación. Revise la plantilla en el CRM.",
+    en: "This channel requires an approved template to start the conversation. Review the template in the CRM.",
+  },
+  "Esta conexão não está disponível para iniciar a conversa por texto.": {
+    es: "Esta conexión no permite iniciar la conversación por texto.",
+    en: "This connection cannot start a conversation by text.",
+  },
+  "Confira o nome exato do agente, da automação e do follow-up. Cada nome precisa identificar um único recurso.":
+    {
+      es: "Comprueba el nombre exacto del agente, de la automatización y del seguimiento. Cada nombre debe identificar un único recurso.",
+      en: "Check the exact names of the agent, automation and follow-up. Each name must identify a single resource.",
+    },
+  "Revise as ações no editor. A ligação pela conversa está disponível para uma regra pausada com ações de etiqueta ou tarefa, quando o agente já lista esse follow-up.":
+    {
+      es: "Revisa las acciones en el editor. Puedes vincular desde el chat una regla pausada con acciones de etiqueta o tarea si el agente ya incluye este seguimiento.",
+      en: "Review the actions in the editor. Chat can link a paused rule with tag or task actions when the agent already lists this follow-up.",
+    },
+  "Abra o rascunho de follow-up ou informe o nome exato.": {
+    es: "Abra el borrador de seguimiento o indique el nombre exacto.",
+    en: "Open the follow-up draft or enter its exact name.",
+  },
+  "Confira se o follow-up existe e está em rascunho, sem versão publicada.": {
+    es: "Compruebe que el seguimiento existe y está en borrador, sin versión publicada.",
+    en: "Check that the follow-up exists as a draft with no published version.",
+  },
+  "Abra o desenho no editor para revisar as etapas.": {
+    es: "Abra el diagrama en el editor para revisar los pasos.",
+    en: "Open the diagram in the editor to review its steps.",
+  },
+  "Qual espera fixa você quer alterar? Confira o nome da etapa e a duração atual.": {
+    es: "¿Qué espera fija desea cambiar? Compruebe el nombre del paso y la duración actual.",
+    en: "Which fixed wait would you like to change? Check the step name and its current duration.",
+  },
+  "Esta espera já tem a duração pedida.": {
+    es: "La espera ya tiene la duración solicitada.",
+    en: "This wait already has the requested duration.",
+  },
+  "Confira o rascunho antes de repetir a operação.": {
+    es: "Revise el borrador antes de repetir la operación.",
+    en: "Check the draft before repeating the operation.",
+  },
+  "Informe o nome da regra mostrada no diagnóstico ou abra o editor dela.": {
+    es: "Indique el nombre de la regla mostrada en el diagnóstico o abra su editor.",
+    en: "Enter the name of the rule shown in the diagnosis or open its editor.",
+  },
+  "Para trocar a etiqueta por aqui, a regra precisa ter o gatilho de negócio novo, um filtro de etiqueta do contato e uma ação de adicionar etiqueta ao contato.":
+    {
+      es: "Para cambiar la etiqueta aquí, la regla debe tener un disparador de nuevo negocio, un filtro de etiqueta del contacto y una acción para añadir una etiqueta al contacto.",
+      en: "To change the tag here, the rule needs a new deal trigger, a contact tag filter and one action that adds a contact tag.",
+    },
+  "O filtro já exige essa etiqueta. Qual etiqueta deve ser adicionada?": {
+    es: "El filtro ya exige esa etiqueta. ¿Qué etiqueta se debe añadir?",
+    en: "The filter already requires this tag. Which tag should be added?",
+  },
+  "A regra já adiciona essa etiqueta.": {
+    es: "La regla ya añade esa etiqueta.",
+    en: "The rule already adds that tag.",
+  },
+  "Confira a regra no editor antes de repetir.": {
+    es: "Revise la regla en el editor antes de repetir.",
+    en: "Check the rule in the editor before retrying.",
+  },
+  "Qual é o nome exato da etapa nesse funil?": {
+    es: "¿Cuál es el nombre exacto de la etapa en ese embudo?",
+    en: "What is the exact stage name in that pipeline?",
+  },
+  "Abra o acompanhamento ou informe um nome que identifique apenas um fluxo.": {
+    es: "Abre el seguimiento o indica un nombre que identifique un solo flujo.",
+    en: "Open the follow-up or give a name that identifies one flow.",
+  },
+  "Confira o desenho e o gatilho do acompanhamento no editor.": {
+    es: "Revisa el diseño y el disparador del seguimiento en el editor.",
+    en: "Review the follow-up graph and trigger in the editor.",
+  },
+  "Tempo mínimo em minutos": {
+    es: "Tiempo mínimo en minutos",
+    en: "Minimum time in minutes",
+  },
+  "Tempo máximo em minutos": {
+    es: "Tiempo máximo en minutos",
+    en: "Maximum time in minutes",
+  },
+  "Minutos desde o último envio": {
+    es: "Minutos desde el último envío",
+    en: "Minutes since the last send",
+  },
+  "Pausa de reentrada em minutos": {
+    es: "Pausa de reingreso en minutos",
+    en: "Re-entry pause in minutes",
+  },
+  "Inscrições por contato": {
+    es: "Inscripciones por contacto",
+    en: "Enrollments per contact",
+  },
+  "Resposta anterior da equipe": {
+    es: "Respuesta previa del equipo",
+    en: "Previous team reply",
+  },
+  "Mover ao receber resposta": {
+    es: "Mover al recibir respuesta",
+    en: "Move upon reply",
+  },
+  "Este desenho já é a versão publicada.": {
+    es: "Este diseño ya está publicado.",
+    en: "This graph is already published.",
+  },
+  "Confira o nome da regra pausada e seu vínculo com este acompanhamento.": {
+    es: "Verifica el nombre de la regla pausada y su vínculo con este seguimiento.",
+    en: "Check the paused rule’s name and its link to this follow-up.",
+  },
+  "O acompanhamento já está publicado e a regra vinculada já está ativa.": {
+    es: "El seguimiento ya está publicado y la regla vinculada ya está activa.",
+    en: "The follow-up is already published and the linked rule is active.",
+  },
+  "Confira a publicação no editor antes de repetir.": {
+    es: "Comprueba la publicación en el editor antes de volver a intentarlo.",
+    en: "Check the publication in the editor before trying again.",
+  },
+  "Abra o agente ou informe seu nome exato.": {
+    es: "Abra el agente o indique su nombre exacto.",
+    en: "Open the agent or enter its exact name.",
+  },
+  "Abra o agente e salve um rascunho para continuar.": {
+    es: "Abra el agente y guarde un borrador para continuar.",
+    en: "Open the agent and save a draft to continue.",
+  },
+  "Confira o trecho e o tamanho das instruções no rascunho.": {
+    es: "Revise el fragmento y la longitud de las instrucciones del borrador.",
+    en: "Check the excerpt and length of the draft instructions.",
+  },
+  "O teste com modelo real está desativado nesta instalação.": {
+    es: "La prueba con un modelo real está desactivada en esta instalación.",
+    en: "Live model testing is disabled on this installation.",
+  },
+  "Confira a execução do teste no editor do agente.": {
+    es: "Consulte la ejecución de la prueba en el editor del agente.",
+    en: "Check the test run in the agent editor.",
+  },
+  "Abra o acompanhamento que deseja retomar ou consulte a rotina na conversa da Inbox.": {
+    es: "Abra el seguimiento que desea reanudar o consulte la rutina en la conversación de la bandeja.",
+    en: "Open the follow-up to resume or check the routine in the inbox conversation.",
+  },
+  "Confira a retomada no histórico do acompanhamento antes de repetir.": {
+    es: "Revise la reanudación en el historial del seguimiento antes de repetir.",
+    en: "Check the follow-up history before trying again.",
+  },
+  "Não foi possível consultar a espera da pausa.": {
+    es: "No se pudo consultar la espera de la pausa.",
+    en: "The remaining wait could not be checked.",
+  },
+  "Use etiquetas distintas para o público de origem e para a autorização do contato.": {
+    es: "Utilice etiquetas distintas para el público de origen y el permiso del contacto.",
+    en: "Use separate tags for the source audience and contact permission.",
+  },
+  "Divida os rascunhos em revisões de até quatro recursos.": {
+    es: "Divide los borradores en revisiones de hasta cuatro recursos.",
+    en: "Split the drafts into reviews of up to four resources.",
+  },
+  "Resuma o objetivo dos rascunhos em uma frase para a revisão.": {
+    es: "Resume el objetivo de los borradores en una frase para la revisión.",
+    en: "Summarize the purpose of the drafts in one sentence for review.",
+  },
+  "Retomada conferida. O acompanhamento já mudou. Consulte o histórico.": {
+    es: "Reanudación verificada. El seguimiento ya cambió. Consulte el historial.",
+    en: "Resumption verified. The follow-up has since changed. Check its history.",
+  },
+  "Retomada conferida. Próxima avaliação": {
+    es: "Reanudación verificada. Próxima evaluación",
+    en: "Resumption verified. Next evaluation",
+  },
+  "Prévia bloqueada": {
+    es: "Vista previa bloqueada",
+    en: "Preview blocked",
+  },
+  "Resposta do agente no teste": {
+    es: "Respuesta del agente en la prueba",
+    en: "Agent response in the test",
+  },
+  "O agente não produziu texto.": {
+    es: "El agente no produjo texto.",
+    en: "The agent produced no text.",
+  },
+  "Confirmar publicação": {
+    es: "Confirmar publicación",
+    en: "Confirm publication",
+  },
+  "Confirmar vínculo": {
+    es: "Confirmar vínculo",
+    en: "Confirm link",
+  },
+  "Confirmar troca de etiqueta": {
+    es: "Confirmar el cambio de etiqueta",
+    en: "Confirm tag change",
+  },
+  "Confirmar retomada": {
+    es: "Confirmar reanudación",
+    en: "Confirm resumption",
+  },
+  "Testar rascunho": {
+    es: "Probar borrador",
+    en: "Test draft",
+  },
+  "Salvar instrução no rascunho": {
+    es: "Guardar instrucción en el borrador",
+    en: "Save draft instruction",
+  },
+  "Funil autorizado": {
+    es: "Embudo autorizado",
+    en: "Authorized pipeline",
+  },
+  "Sem funil autorizado. As ações que dependem de um negócio ficam bloqueadas.": {
+    es: "Sin embudo autorizado. Las acciones que requieren un negocio quedan bloqueadas.",
+    en: "No pipeline authorized. Actions that require a deal are blocked.",
+  },
+  "Capacidades que este agente poderá usar após a publicação": {
+    es: "Capacidades que este agente podrá usar tras la publicación",
+    en: "Capabilities this agent can use after publication",
+  },
+  "Ação crítica": {
+    es: "Acción crítica",
+    en: "Critical action",
+  },
+  "Confira o canal e teste o rascunho antes de publicar.": {
+    es: "Revisa el canal y prueba el borrador antes de publicar.",
+    en: "Check the channel and test the draft before publishing.",
+  },
+  "Quando o contato ganhar um telefone": {
+    es: "Cuando se añade un teléfono al contacto",
+    en: "When a contact gets a phone number",
+  },
+  "Quando o contato ganhar uma etiqueta": {
+    es: "Cuando se añade una etiqueta al contacto",
+    en: "When a contact gets a tag",
+  },
+  "Funil existente": {
+    es: "Embudo existente",
+    en: "Existing pipeline",
+  },
+  "Canal de saída": {
+    es: "Canal de salida",
+    en: "Outgoing channel",
+  },
+  "Etiqueta de autorização": {
+    es: "Etiqueta de autorización",
+    en: "Permission tag",
+  },
+  "Uma vez por contato. Pular se houver compromisso.": {
+    es: "Una vez por contacto. Omitir si hay una cita.",
+    en: "Once per contact. Skip if there is an appointment.",
+  },
+  "A regra pode iniciar uma conversa no canal escolhido após a autorização do contato, inclusive quando a resposta vier de outro canal.":
+    {
+      es: "La regla puede iniciar una conversación en el canal elegido con la autorización del contacto, incluso cuando la respuesta llegue desde otro canal.",
+      en: "The rule can start a conversation on the selected channel after the contact has agreed, including when their reply comes from another channel.",
+    },
+  "Tarefa imediata para o dono do negócio que gerou o evento": {
+    es: "Tarea inmediata para el responsable del negocio que generó el evento",
+    en: "Immediate task for the owner of the deal that triggered the rule",
+  },
+  "Sem responsável, a tarefa não é criada.": {
+    es: "Sin responsable, no se crea la tarea.",
+    en: "Without a deal owner, no task is created.",
+  },
+  "Adicionar follow-up à regra pausada": {
+    es: "Añadir seguimiento a la regla pausada",
+    en: "Add follow-up to paused rule",
+  },
+  "Ao ativar a regra pelo editor, ela tentará iniciar este follow-up após as ações existentes.": {
+    es: "Cuando actives la regla en el editor, intentará iniciar este seguimiento después de las acciones existentes.",
+    en: "When you activate the rule in the editor, it will try to start this follow-up after the existing actions.",
+  },
+  "Trocar a etiqueta adicionada ao contato": {
+    es: "Cambiar la etiqueta que se añade al contacto",
+    en: "Change the tag added to the contact",
+  },
+  "Em negócios novos, a regra verifica a etiqueta do contato.": {
+    es: "En los negocios nuevos, la regla comprueba la etiqueta del contacto.",
+    en: "For new deals, the rule checks the contact’s tag.",
+  },
+  "A regra ativa usará a nova etiqueta quando avaliar eventos elegíveis, inclusive os que estiverem na fila.":
+    {
+      es: "La regla activa usará la nueva etiqueta al evaluar eventos elegibles, incluidos los que estén en la cola.",
+      en: "The active rule will use the new tag when evaluating eligible events, including queued events.",
+    },
+  "A regra continuará pausada após salvar.": {
+    es: "La regla seguirá en pausa después de guardar.",
+    en: "The rule will stay paused after saving.",
+  },
+  "Retomar acompanhamento": {
+    es: "Reanudar seguimiento",
+    en: "Resume follow-up",
+  },
+  "Espera restante": {
+    es: "Espera restante",
+    en: "Remaining wait",
+  },
+  "A próxima avaliação pode ocorrer imediatamente.": {
+    es: "La próxima evaluación puede ocurrir de inmediato.",
+    en: "The next evaluation may happen immediately.",
+  },
+  "O motor poderá enviar mensagens ou executar outras ações do fluxo.": {
+    es: "El motor podrá enviar mensajes o ejecutar otras acciones del flujo.",
+    en: "The engine may send messages or run other actions in the flow.",
+  },
+  "Fala fictícia para o agente": {
+    es: "Mensaje simulado para el agente",
+    en: "Sample message for the agent",
+  },
+  "O teste usa o modelo do agente e pode consumir créditos. A resposta fica aqui e no histórico de testes.":
+    {
+      es: "La prueba usa el modelo del agente y puede consumir créditos. La respuesta aparece aquí y en el historial de pruebas.",
+      en: "The test uses the agent’s model and may consume credits. The response appears here and in the test history.",
+    },
+  "Trecho atual": {
+    es: "Fragmento actual",
+    en: "Current excerpt",
+  },
+  "Substituir por": {
+    es: "Reemplazar por",
+    en: "Replace with",
+  },
+  "Acrescentar às instruções": {
+    es: "Añadir a las instrucciones",
+    en: "Append to instructions",
+  },
+  "Reutilizar follow-up existente": {
+    es: "Reutilizar seguimiento existente",
+    en: "Reuse existing follow-up",
+  },
+  "Publicar acompanhamento": {
+    es: "Publicar seguimiento",
+    en: "Publish follow-up",
+  },
+  "Nova versão para as próximas inscrições": {
+    es: "Nueva versión para las próximas inscripciones",
+    en: "New version for future enrollments",
+  },
+  "Primeira publicação": {
+    es: "Primera publicación",
+    en: "First publication",
+  },
+  "Tipos de início e etapas do rascunho": {
+    es: "Disparador y pasos del borrador",
+    en: "Trigger and draft steps",
+  },
+  "Ver desenho completo": {
+    es: "Ver diseño completo",
+    en: "View full graph",
+  },
+  "Regras ativas vinculadas": {
+    es: "Reglas activas vinculadas",
+    en: "Linked active rules",
+  },
+  "Agentes publicados e habilitados vinculados": {
+    es: "Agentes publicados y habilitados vinculados",
+    en: "Linked published and enabled agents",
+  },
+  "A publicação habilita o acompanhamento. Inscrições em andamento conservam sua versão.": {
+    es: "La publicación habilita el seguimiento. Las inscripciones en curso conservan su versión.",
+    en: "Publishing enables the follow-up. Existing enrollments keep their version.",
+  },
+  "Depois de publicar, revisar a ativação da regra": {
+    es: "Después de publicar, revisar la activación de la regla",
+    en: "After publishing, review rule activation",
+  },
+  "Alterar espera no rascunho": {
+    es: "Cambiar la espera en el borrador",
+    en: "Change draft wait time",
+  },
+  "Qualquer contato cujo negócio dispare esse evento.": {
+    es: "Cualquier contacto cuyo negocio dispare este evento.",
+    en: "Any contact whose deal triggers this event.",
+  },
+  "O acompanhamento usa a conversa e o canal do atendimento associado ao evento. A inscrição segue a versão publicada naquele momento.":
+    {
+      es: "El seguimiento usa la conversación y el canal de atención asociados al evento. La inscripción usa la versión publicada en ese momento.",
+      en: "The follow-up uses the conversation and channel associated with the event. Enrollment uses the version published at that time.",
+    },
+  "Passos da versão publicada": {
+    es: "Pasos de la versión publicada",
+    en: "Steps in the published version",
+  },
+  "Eventos do gatilho ainda em avaliação, antes do filtro": {
+    es: "Eventos del disparador pendientes de evaluación, antes del filtro",
+    en: "Trigger events awaiting evaluation, before filtering",
+  },
+  "A fila pode mudar até a ativação. Cada evento ainda passa pelos filtros da regra.": {
+    es: "La cola puede cambiar antes de la activación. Cada evento pasa por los filtros de la regla.",
+    en: "The queue may change before activation. Each event is still checked against the rule filters.",
+  },
+  "Agente pausado": {
+    es: "Agente en pausa",
+    en: "Paused agent",
+  },
+  "Follow-up em rascunho": {
+    es: "Seguimiento en borrador",
+    en: "Draft follow-up",
+  },
+  "Conferir existente": {
+    es: "Verificar el existente",
+    en: "Check existing record",
+  },
+  "Sem canal e sem ferramentas. Confira o modelo e teste no editor.": {
+    es: "Sin canal ni herramientas. Revisa el modelo y prueba en el editor.",
+    en: "No channel or tools. Check the model and test in the editor.",
+  },
+  "Follow-up vinculado, uso desligado": {
+    es: "Seguimiento vinculado, uso desactivado",
+    en: "Follow-up linked, use disabled",
+  },
+  "Início manual ou por regra. Pausa no atendimento humano e cancelamento por resposta habilitados.":
+    {
+      es: "Inicio manual o por regla. Pausa durante la atención humana y cancelación por respuesta habilitadas.",
+      en: "Start manually or from a rule. Pauses when a person takes over and cancels on reply.",
+    },
+  "Se houver vários negócios, o lembrete usa o atualizado mais recentemente para o contato. Sem responsável, a tarefa não é criada.":
+    {
+      es: "Si hay varios negocios, el recordatorio utiliza el actualizado más recientemente para el contacto. Sin responsable, no se crea la tarea.",
+      en: "If there are several deals, the reminder uses the most recently updated deal for this contact. No task is created without an owner.",
+    },
+  "Mensagem ao cliente": {
+    es: "Mensaje al cliente",
+    en: "Message to the customer",
+  },
+  "Lembrete interno para o dono do negócio": {
+    es: "Recordatorio interno para el responsable del negocio",
+    en: "Internal reminder for the deal owner",
+  },
+  "Publique o follow-up antes de ativar a regra vinculada.": {
+    es: "Publica el seguimiento antes de activar la regla vinculada.",
+    en: "Publish the follow-up before enabling the linked rule.",
+  },
+  "Iniciar follow-up sem substituir outro em andamento": {
+    es: "Iniciar seguimiento sin reemplazar otro en curso",
+    en: "Start a follow-up without replacing one already in progress",
+  },
 };

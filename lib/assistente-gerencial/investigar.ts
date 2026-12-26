@@ -1,3 +1,6 @@
+import { rastrearAtendimento } from "./atendimento";
+import { seguirRotinaDaEntrada } from "./catalogo/rotina-da-entrada";
+import { investigarEncadeamento } from "./catalogo/encadeamento-da-entrada";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -11,7 +14,7 @@ import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 export const pedidoDeInvestigacao = z.strictObject({
-  alvo: z.enum(["regra", "conexao"]),
+  alvo: z.enum(["regra", "conexao","rotina"]),
   nome: z.string().trim().min(2).max(200).nullable(),
 });
 
@@ -68,9 +71,9 @@ const restrito = { estado: "acesso_restrito" };
 const trecho = (nome: string) => "%" + nome.replace(/[\\%_]/g, (m) => "\\" + m) + "%";
 async function leitorAutorizado(
   c: Contexto,
-  resource: "automation_rules" | "channel_sessions" | "conversations" | "crm_leads" | "crm_tasks",
+  resource: "ai_runs"|"agenda"|"contacts"|"followup_enrollments"|"automation_rules" | "channel_sessions" | "conversations" | "crm_leads" | "crm_tasks",
 ) {
-  const acesso = await requireRole(resource === "channel_sessions" ? "admin" : "manager", {
+  const acesso = await requireRole(resource === "channel_sessions" ? "admin" : resource === "followup_enrollments"||resource==="agenda"?"viewer":"manager", {
     resource,
     requestId: c.requestId,
   });
@@ -176,6 +179,46 @@ export async function investigar(c: Contexto, pedido: z.infer<typeof pedidoDeInv
     const id = z.uuid().safeParse(emTela.exec(c.caminho)?.[1]);
     if (alvo === "regra" && !nome && !id.success) return { estado: "pergunte_o_nome_da_regra" };
     const db: SupabaseClient<Database> = await createClient();
+    if (alvo === "rotina") {
+      const conversa = c.conversa;
+      if (c.caminho !== "/app/inbox" || !conversa)
+        return { estado: "selecione_a_conversa_na_inbox" };
+      if (!(await leitorAutorizado(c, "conversations"))) return restrito;
+      const agente = !!(await leitorAutorizado(c, "ai_runs"));
+      return await rastrearAtendimento(db, c.org, conversa, agente, async (mensagem, contato) => {
+        if (!(await leitorAutorizado(c, "automation_rules"))) return restrito;
+        return seguirRotinaDaEntrada(
+          db,
+          c.org,
+          conversa,
+          contato,
+          mensagem,
+          !!(await leitorAutorizado(c,"followup_enrollments")),
+          c.referencia,
+          (recurso) => leitorAutorizado(c,recurso).then(Boolean),
+          async (entradas) => {
+            const [contatos, negocios] = await Promise.all([
+              leitorAutorizado(c, "contacts"),
+              leitorAutorizado(c, "crm_leads"),
+            ]);
+            return investigarEncadeamento(
+              {
+                db,
+                org: c.org,
+                contato,
+                permissoes: { agente, contatos:!!contatos, negocios:!!negocios },
+                acessoAoRecibo: (recurso) => leitorAutorizado(c,recurso).then(Boolean),
+              },
+              conversa,
+              mensagem,
+              entradas,
+              c.referencia,
+            );
+          },
+        );
+      });
+    }
+
     let contato: string | null = null;
     let canal: string | null = null;
     if (c.caminho === "/app/inbox" && c.conversa) {

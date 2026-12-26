@@ -1,3 +1,12 @@
+import { conferirPublicacao, publicarRevisado } from "./publicacao-do-fluxo";
+import { aplicarVinculo, conferirVinculo } from "./conferencia-da-rotina";
+import { conferirEtiqueta, editarEtiqueta } from "./etiqueta-da-regra";
+import { conferirRetomada, executarRetomada } from "./retomada";
+import { conferirAgente, executarAgente } from "./rascunho-do-agente";
+import { conferirEspera, gravarEspera, lerFluxo } from "./espera-do-fluxo";
+import { criarRascunho, revalidarRascunho, verificarRascunho } from "./rotinas";
+import { PATCH as editarRegra } from "@/app/api/v1/automation-rules/[id]/route";
+import { conferirRegra } from "./preparar-plano";
 import "server-only";
 import { conferirConsulta, gravarConsulta, revisarConsulta } from "./reserva-clinica";
 import {
@@ -88,6 +97,45 @@ async function verificar(
   id: string,
   atividadeNoNegocio = false,
 ): Promise<ReciboDoPasso> {
+  if (p.tipo === "publicacao") return conferirPublicacao(c, p);
+  if (p.tipo === "vinculo_da_regra") {
+    exigir(id === p.id);
+    return conferirVinculo(c, p);
+  }
+  if (p.tipo === "etiqueta_da_regra") {
+    exigir(id === p.id);
+    return conferirEtiqueta(c, p);
+  }
+  if (p.tipo === "retomada") {
+    exigir(p.id === id);
+    return conferirRetomada(c, p);
+  }
+  if (p.tipo === "agente") {
+    const recibo = await conferirAgente(c, p);
+    exigir(recibo.id === id);
+    return recibo;
+  }
+  if (p.tipo === "usar_fluxo") {
+    const f = await lerFluxo(c, { id });
+    exigir(f.id === p.id && f.nome === p.nome && f.versao === p.versao);
+    return { id: f.id, versao: f.versao };
+  }
+  if (p.tipo === "espera") {
+    exigir(p.id === id);
+    return conferirEspera(c, p);
+  }
+  if (p.tipo === "rascunho") {
+    exigir(p.id === id);
+    return verificarRascunho(c, p);
+  }
+  if (p.tipo === "regra") {
+    const { atual, passo } = await conferirRegra(c, false, { id });
+    exigir(atual === p.ativa);
+    // O recibo verifica o estado salvo. A contagem da fila só faz parte da autorização.
+    const { pendentes: _filaNaRevisao, ...revisado } = p;
+    mesmo({ ...passo, ativa: atual, versao: p.versao }, revisado);
+    return { id, versao: passo.versao };
+  }
   if (p.tipo === "ficha") {
     exigir(id === p.id);
     const { conferirFicha } = await import("./fichas-do-plano");
@@ -247,6 +295,58 @@ async function executar(
   confirmado: boolean,
   origem: string,
 ) {
+  if (p.tipo === "vinculo_da_regra") {
+    if (confirmado) await aplicarVinculo(c, p, origem, () => antesDoEfeito(c, d));
+    return p.id;
+  }
+  if (p.tipo === "etiqueta_da_regra") {
+    if (confirmado) await editarEtiqueta(c, p, origem, () => antesDoEfeito(c, d));
+    return p.id;
+  }
+  if (p.tipo === "retomada") {
+    if (confirmado) await executarRetomada(c, p, origem, () => antesDoEfeito(c, d));
+    return p.id;
+  }
+  if (p.tipo === "agente") {
+    if (confirmado) await executarAgente(c, p, () => antesDoEfeito(c, d));
+    return p.operacao.tipo === "teste" ? p.resultado : p.rascunho;
+  }
+  if (p.tipo === "usar_fluxo") return p.id;
+  if (p.tipo === "espera") {
+    if (confirmado) await gravarEspera(c, p, origem, () => antesDoEfeito(c, d));
+    return p.id;
+  }
+  if (p.tipo === "rascunho") {
+    if (p.fluxo_id) exigir(d.conferidos.some((r) => r.id === p.fluxo_id));
+    if (confirmado) await criarRascunho(c, p, origem, () => antesDoEfeito(c, d));
+    return p.id;
+  }
+  if (p.tipo === "regra") {
+    const { atual, passo } = await conferirRegra(c, confirmado && p.ativa, { id: p.id });
+    if (!confirmado) {
+      exigir(atual === p.ativa, incerto);
+      return p.id;
+    }
+    mesmo(passo, p);
+    exigir(atual !== p.ativa);
+    await antesDoEfeito(c, d);
+    const req = new NextRequest(new URL("/api/v1/automation-rules/" + p.id, origem), {
+      method: "PATCH",
+      body: JSON.stringify({ is_active: p.ativa }),
+    });
+    const resposta = await editarRegra(req, {
+      params: Promise.resolve({ id: p.id }),
+      revisao: {
+        empresa: c.org,
+        usuario: c.usuario,
+        versao: p.versao,
+        ativa: atual,
+      },
+    });
+    exigir(resposta.ok, resposta.status === 409 ? mudou : incerto);
+    return p.id;
+  }
+  if (p.tipo === "publicacao") throw new Impedimento(mudou);
   if (p.tipo === "ficha") {
     if (confirmado) {
       const { executarFicha } = await import("./fichas-do-plano");
@@ -507,7 +607,27 @@ export async function revisarPendentes(
   await conferirProgresso(c, d, incerto ? d.passos[d.conferidos.length] : undefined);
   for (const [i, p] of d.passos.slice(d.conferidos.length).entries()) {
     const indice = d.conferidos.length + i;
-    if (p.tipo === "ficha") {
+    if (p.tipo === "rascunho")
+      passos[indice] = await revalidarRascunho(c, p, renovar && !(incerto && i === 0));
+    else if (p.tipo === "usar_fluxo") await verificar(c, d, p, p.id);
+    else if (p.tipo === "espera") {
+      const f = await lerFluxo(c, { id: p.id });
+      exigir(
+        f.nome === p.nome &&
+          (f.versao === p.versao || (incerto && i === 0 && hashDoCorpo(f.original) === p.hash)),
+      );
+    } else if (
+      [
+        "publicacao",
+        "regra",
+        "vinculo_da_regra",
+        "etiqueta_da_regra",
+        "retomada",
+        "agente",
+      ].includes(p.tipo)
+    ) {
+      continue;
+    } else if (p.tipo === "ficha") {
       if (incerto && i === 0) await acesso(c, "contacts");
       else {
         const { revisarFicha } = await import("./fichas-do-plano");
@@ -611,6 +731,19 @@ export async function avancar(
     } else exigir(contato.versao !== null);
   }
   await conferirProgresso(c, d, confirmado ? undefined : p);
+  if (p.tipo === "publicacao") {
+    const gravado = confirmado
+      ? await publicarRevisado(c, p, origem, () => antesDoEfeito(c, d))
+      : null;
+    const recibo = await conferirPublicacao(c, p, gravado?.publicada);
+    return montarRevisao({
+      ...d,
+      conferidos: [
+        ...d.conferidos,
+        { ...recibo, ...(gravado?.avisos.length ? { avisos: gravado.avisos } : {}) },
+      ],
+    });
+  }
   const id = await executar(c, d, p, confirmado, origem);
   const recibo = await verificar(c, d, p, id);
   if (p.tipo === "ficha" && p.versao !== null) exigir(p.versao === recibo.versao);

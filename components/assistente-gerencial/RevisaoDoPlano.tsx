@@ -344,6 +344,33 @@ export function RevisaoDoPlano({
         {passos.map((p, i) => (
           <li className="py-2" key={i}>
             {i + 1}. <Resumo p={p} fuso={fuso} conferido={!!conferidos[i]} />
+            {conferidos[i]?.avisos?.map((aviso, j) => (
+              <p key={j}>{aviso}</p>
+            ))}
+            {conferidos[i]?.retomada && (
+              <p>
+                {conferidos[i].retomada.avancou ? (
+                  t("Retomada conferida. O acompanhamento já mudou. Consulte o histórico.")
+                ) : (
+                  <>
+                    {t("Retomada conferida. Próxima avaliação")} ·{" "}
+                    {new Date(conferidos[i].retomada.proxima).toLocaleString(tagIdioma)}
+                  </>
+                )}
+              </p>
+            )}
+            {conferidos[i]?.previa && (
+              <div>
+                <strong>
+                  {conferidos[i].previa.bloqueada
+                    ? t("Prévia bloqueada")
+                    : t("Resposta do agente no teste")}
+                </strong>
+                <p className="whitespace-pre-wrap">
+                  {conferidos[i].previa.texto ?? t("O agente não produziu texto.")}
+                </p>
+              </div>
+            )}
             {conferidos[i]?.arquivo && (
               <p className="break-all">
                 {t("Referência privada")} · {conferidos[i].arquivo}
@@ -452,7 +479,21 @@ export function RevisaoDoPlano({
                   : proximo.tipo === "catalogo"
                     ? anexando
                       ? t("Guardar arquivo sem enviar")
-                      : t("Confirmar este passo")
+                      : proximo.acao.tipo === "publicacao"
+                        ? t("Confirmar publicação")
+                        : proximo.acao.tipo === "vinculo_da_regra"
+                          ? t("Confirmar vínculo")
+                          : proximo.acao.tipo === "etiqueta_da_regra"
+                            ? t("Confirmar troca de etiqueta")
+                            : proximo.acao.tipo === "retomada"
+                              ? t("Confirmar retomada")
+                              : proximo.acao.tipo === "agente"
+                                ? proximo.acao.operacao.tipo === "teste"
+                                  ? t("Testar rascunho")
+                                  : t("Salvar instrução no rascunho")
+                                : proximo.acao.tipo === "regra"
+                                  ? t("Confirmar ativação")
+                                  : t("Confirmar este passo")
                     : proximo.tipo === "corrigir_vendedor"
                       ? t("Confirmar vendedor")
                       : proximo.tipo === "tarefa" && proximo.reposicao

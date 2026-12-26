@@ -1,4 +1,181 @@
 "use client";
+import Link from "next/link";
+import { catalogEntry } from "@/lib/mcp/tools/catalog";
+import type { Rascunho } from "@/lib/assistente-gerencial/catalogo/plano";
+function destino(p: Rascunho) {
+  const caminhos = {
+    agente: "/app/ai/agents/",
+    fluxo: "/app/ai/followups/",
+    automacao: "/app/webhooks/automacoes/",
+  };
+  return caminhos[p.conteudo.recurso] + p.id;
+}
+function ResumoDoRascunho({ p }: { p: Rascunho }) {
+  const t = useT(),
+    r = p.conteudo;
+  const titulo =
+    r.recurso === "agente"
+      ? t("Agente pausado")
+      : r.recurso === "fluxo"
+        ? t("Follow-up em rascunho")
+        : t("Regra pausada");
+  return (
+    <>
+      <strong>
+        {p.versao ? t("Conferir existente") : t("Criar")} · {titulo} · {r.nome}
+      </strong>
+      {r.recurso === "agente" && (
+        <>
+          <p className="whitespace-pre-wrap">{r.instrucoes}</p>
+          {p.destino ? (
+            <p>
+              {t("Funil autorizado")} · {p.destino.funil.nome}
+            </p>
+          ) : r.ferramentas?.length ? (
+            <p>
+              {t("Sem funil autorizado. As ações que dependem de um negócio ficam bloqueadas.")}
+            </p>
+          ) : null}
+          {r.ferramentas?.length ? (
+            <>
+              <p>{t("Capacidades que este agente poderá usar após a publicação")}</p>
+              <ul className="list-disc pl-5">
+                {r.ferramentas.map((id) => {
+                  const ferramenta = catalogEntry(id);
+                  return (
+                    <li key={id}>
+                      {ferramenta ? t(ferramenta.rotulo) : id}
+                      {ferramenta?.risco === "critico" && <> · {t("Ação crítica")}</>}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p>{t("Confira o canal e teste o rascunho antes de publicar.")}</p>
+            </>
+          ) : (
+            <p>{t("Sem canal e sem ferramentas. Confira o modelo e teste no editor.")}</p>
+          )}
+          {r.fluxo && (
+            <p>
+              {t("Follow-up vinculado, uso desligado")} · {r.fluxo}
+            </p>
+          )}
+        </>
+      )}
+      {r.recurso === "fluxo" && (
+        <>
+          <p>
+            {t(
+              "Início manual ou por regra. Pausa no atendimento humano e cancelamento por resposta habilitados.",
+            )}
+          </p>
+          {r.etapas.some((e) => e.acao === "lembrete") && (
+            <p>
+              {t(
+                "Se houver vários negócios, o lembrete usa o atualizado mais recentemente para o contato. Sem responsável, a tarefa não é criada.",
+              )}
+            </p>
+          )}
+          <ol>
+            {r.etapas.map((e, i) => (
+              <li key={i} className="mt-1">
+                +{" "}
+                {e.espera_minutos % 1440 === 0
+                  ? e.espera_minutos / 1440 + " d"
+                  : e.espera_minutos % 60 === 0
+                    ? e.espera_minutos / 60 + " h"
+                    : e.espera_minutos + " min"}{" "}
+                →{" "}
+                {e.acao === "mensagem"
+                  ? t("Mensagem ao cliente")
+                  : t("Lembrete interno para o dono do negócio")}
+                {e.acao === "lembrete" && (
+                  <>
+                    {" "}
+                    · {t("Prazo em dias")} · {e.vence_em_dias}
+                  </>
+                )}
+                <p className="whitespace-pre-wrap">{e.texto}</p>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {r.recurso === "automacao" && (
+        <>
+          <p>
+            {r.evento === "lead.created"
+              ? t("Negócio novo")
+              : r.evento === "lead.won"
+                ? t("Negócio ganho")
+                : r.evento === "lead.stage_changed"
+                  ? t("Mudança de etapa")
+                  : r.evento === "contact.phone_added"
+                    ? t("Quando o contato ganhar um telefone")
+                    : r.evento === "contact.tag_added"
+                      ? t("Quando o contato ganhar uma etiqueta")
+                      : t("Negócio perdido")}{" "}
+            ·{" "}
+            {p.destino ? (
+              <>
+                {t("Funil existente")} · {p.destino.funil.nome}
+                {p.destino.etapa && (
+                  <>
+                    {" "}
+                    · {t("Etapa de destino")} · {p.destino.etapa.nome}
+                  </>
+                )}
+              </>
+            ) : r.evento.startsWith("contact.") ? (
+              t("Ficha do contato")
+            ) : (
+              t("Qualquer funil")
+            )}
+          </p>
+          {r.etiqueta && (
+            <p>
+              {t("Etiqueta exigida no contato")} · {r.etiqueta}
+            </p>
+          )}
+          {r.efeito.acao === "iniciar" && (
+            <p>{t("Publique o follow-up antes de ativar a regra vinculada.")}</p>
+          )}
+          <p>
+            {r.efeito.acao === "primeira_mensagem" ? (
+              <>
+                {t("Canal de saída")} · {p.canal_saida?.nome} · {t("Etiqueta de autorização")} ·{" "}
+                {r.efeito.autorizacao}
+                <br />
+                {r.efeito.texto}
+                <br />
+                {t("Uma vez por contato. Pular se houver compromisso.")}
+                {p.canal_saida?.primeiro_contato && (
+                  <>
+                    {" "}
+                    {t(
+                      "A regra pode iniciar uma conversa no canal escolhido após a autorização do contato, inclusive quando a resposta vier de outro canal.",
+                    )}
+                  </>
+                )}
+              </>
+            ) : r.efeito.acao === "tarefa" ? (
+              <>
+                {t("Tarefa imediata para o dono do negócio que gerou o evento")} · {r.efeito.titulo}{" "}
+                · {t("Prazo em dias")} · {r.efeito.vence_em_dias}.{" "}
+                {t("Sem responsável, a tarefa não é criada.")}
+              </>
+            ) : r.efeito.acao === "etiquetar" ? (
+              t("Adicionar etiqueta") + " · " + r.efeito.etiqueta
+            ) : (
+              t("Iniciar follow-up sem substituir outro em andamento") + " · " + r.efeito.fluxo
+            )}
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { ResumoDoRegistro } from "./ResumoDoRegistro";
 import { telaDoRegistro } from "@/lib/assistente-gerencial/catalogo/registro-comercial-schema";
@@ -20,6 +197,229 @@ export function ResumoDoCatalogo({
 }) {
   const tag = useTagDeIdioma(),
     t = useT();
+  if (p.tipo === "vinculo_da_regra")
+    return (
+      <div>
+        <strong>
+          {t("Adicionar follow-up à regra pausada")} · {p.nomes.regra}
+        </strong>
+        <p>
+          {t("Follow-up")} · {p.nomes.fluxo}
+        </p>
+        <p>
+          {t("Agente")} · {p.nomes.agente}
+        </p>
+        <p>
+          {t(
+            "Ao ativar a regra pelo editor, ela tentará iniciar este follow-up após as ações existentes.",
+          )}
+        </p>
+      </div>
+    );
+  if (p.tipo === "etiqueta_da_regra")
+    return (
+      <>
+        <strong>
+          {t("Trocar a etiqueta adicionada ao contato")} · {p.nome}
+        </strong>
+        <p>
+          {t("Em negócios novos, a regra verifica a etiqueta do contato.")} {p.entrada}
+        </p>
+        <p>
+          {p.antes} → {p.depois}
+        </p>
+        <p>
+          {p.ativa
+            ? t(
+                "A regra ativa usará a nova etiqueta quando avaliar eventos elegíveis, inclusive os que estiverem na fila.",
+              )
+            : t("A regra continuará pausada após salvar.")}
+        </p>
+      </>
+    );
+  if (p.tipo === "retomada")
+    return (
+      <>
+        <strong>
+          {t("Retomar acompanhamento")} · {p.nome}
+        </strong>
+        <p>
+          {t("Contato")} · {p.pessoa || p.contatoId.slice(0, 8)}
+        </p>
+        <p>
+          {p.esperaMs > 0 ? (
+            <>
+              {t("Espera restante")} ·{" "}
+              {p.esperaMs % 3600000 === 0
+                ? `${p.esperaMs / 3600000} h`
+                : p.esperaMs % 60000 === 0
+                  ? `${p.esperaMs / 60000} min`
+                  : `${Math.ceil(p.esperaMs / 1000)} s`}
+            </>
+          ) : (
+            t("A próxima avaliação pode ocorrer imediatamente.")
+          )}
+        </p>
+        <p>{t("O motor poderá enviar mensagens ou executar outras ações do fluxo.")}</p>
+      </>
+    );
+  if (p.tipo === "agente") {
+    const op = p.operacao;
+    return (
+      <>
+        <strong>
+          {p.nome} · v{p.numero} · {t("Rascunho")}
+        </strong>
+        {op.tipo === "teste" ? (
+          <>
+            <p>{t("Fala fictícia para o agente")}</p>
+            <blockquote className="whitespace-pre-wrap">{op.fala}</blockquote>
+            <p>
+              {t(
+                "O teste usa o modelo do agente e pode consumir créditos. A resposta fica aqui e no histórico de testes.",
+              )}
+            </p>
+          </>
+        ) : (
+          <>
+            {op.trecho && (
+              <>
+                <p>{t("Trecho atual")}</p>
+                <blockquote className="whitespace-pre-wrap">{op.trecho}</blockquote>
+              </>
+            )}
+            <p>{op.trecho ? t("Substituir por") : t("Acrescentar às instruções")}</p>
+            <blockquote className="whitespace-pre-wrap">{op.texto}</blockquote>
+          </>
+        )}
+      </>
+    );
+  }
+  if (p.tipo === "usar_fluxo")
+    return (
+      <strong className="block">
+        {t("Reutilizar follow-up existente")} · {p.nome}
+      </strong>
+    );
+  if (p.tipo === "publicacao")
+    return (
+      <>
+        <strong>
+          {t("Publicar acompanhamento")} · {p.nome}
+        </strong>
+        <p>{t(p.anterior ? "Nova versão para as próximas inscrições" : "Primeira publicação")}</p>
+        <p>
+          {t("Tipos de início e etapas do rascunho")} · {t(p.gatilho)} · {p.total}
+        </p>
+        {p.alcance.map((a) => (
+          <p key={a.rotulo}>
+            {t(a.rotulo)} · {a.valor}
+          </p>
+        ))}
+        <ul>
+          {p.passos.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ul>
+        <Link
+          className="underline"
+          href={"/app/ai/followups/" + p.id}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Ver desenho completo")}
+        </Link>
+        <p>
+          {t("Regras ativas vinculadas")} · {p.regras.total} {p.regras.nomes.join(", ")}
+        </p>
+        <p>
+          {t("Agentes publicados e habilitados vinculados")} · {p.agentes.total}{" "}
+          {p.agentes.nomes.join(", ")}
+        </p>
+        <p>
+          {t(
+            "A publicação habilita o acompanhamento. Inscrições em andamento conservam sua versão.",
+          )}
+        </p>
+        {p.seguinte && (
+          <p>
+            {t("Depois de publicar, revisar a ativação da regra")} · {p.seguinte.nome}
+          </p>
+        )}
+      </>
+    );
+  if (p.tipo === "espera")
+    return (
+      <>
+        <strong>
+          {t("Alterar espera no rascunho")} · {p.nome}
+        </strong>
+        <p>
+          {p.rotulo} · {p.antes} min → {p.depois} min
+        </p>
+      </>
+    );
+  if (p.tipo === "rascunho") return <ResumoDoRascunho p={p} />;
+  if (p.tipo === "regra")
+    return (
+      <>
+        <strong>
+          {p.ativa ? t("Reativar regra") : t("Pausar regra")} · {p.nome}
+        </strong>
+        {p.acompanhamento ? (
+          <>
+            <p>
+              {t(
+                p.acompanhamento.evento === "lead.won"
+                  ? "Negócio ganho"
+                  : p.acompanhamento.evento === "lead.lost"
+                    ? "Negócio perdido"
+                    : "Negócio novo",
+              )}{" "}
+              ·{" "}
+              {p.entrada ? (
+                <>
+                  {t("Etiqueta exigida no contato")} · {p.entrada}
+                </>
+              ) : (
+                t("Qualquer contato cujo negócio dispare esse evento.")
+              )}
+            </p>
+            {p.saida && (
+              <p>
+                {t("Adicionar etiqueta")} · {p.saida}
+              </p>
+            )}
+            <p>
+              {t("Follow-up")} ·{" "}
+              <a className="underline" href={"/app/ai/followups/" + p.acompanhamento.id}>
+                {p.acompanhamento.nome}
+              </a>
+            </p>
+            <p>
+              {t(
+                "O acompanhamento usa a conversa e o canal do atendimento associado ao evento. A inscrição segue a versão publicada naquele momento.",
+              )}
+            </p>
+            <p>
+              {t("Passos da versão publicada")} ·{" "}
+              {p.acompanhamento.tipos_de_passo.map((tipo) => t(tipo)).join(", ")}
+            </p>
+          </>
+        ) : (
+          <p>
+            {t("Negócio novo")} → {t("Etiqueta exigida no contato")} · {p.entrada} →{" "}
+            {t("Adicionar etiqueta")} · {p.saida}
+          </p>
+        )}
+        {p.pendentes !== undefined && (
+          <p>
+            {t("Eventos do gatilho ainda em avaliação, antes do filtro")} · {p.pendentes}.{" "}
+            {t("A fila pode mudar até a ativação. Cada evento ainda passa pelos filtros da regra.")}
+          </p>
+        )}
+      </>
+    );
   if (p.tipo === "sugerir_campo")
     return (
       <div className="space-y-1 wrap-anywhere">
@@ -449,6 +849,14 @@ export function ResumoDoCatalogo({
 }
 
 export function destinoDoCatalogo(p: Passo, id: string) {
+  if (p.tipo === "agente") return "/app/ai/agents/" + p.id;
+  if (p.tipo === "retomada") return "/app/ai/followups/enrollments/" + p.id;
+  if (p.tipo === "publicacao" || p.tipo === "espera" || p.tipo === "usar_fluxo")
+    return "/app/ai/followups/" + p.id;
+  if (p.tipo === "vinculo_da_regra" || p.tipo === "etiqueta_da_regra" || p.tipo === "regra")
+    return "/app/webhooks/automacoes/" + p.id;
+  if (p.tipo === "rascunho") return destino(p);
+
   return p.tipo === "configuracao_ia"
     ? p.pedido.tipo === "memoria"
       ? telasDaConfiguracao.memoria

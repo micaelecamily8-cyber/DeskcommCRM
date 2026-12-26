@@ -1,3 +1,5 @@
+import { revisarRegraComFluxo } from "./ativacao-com-acompanhamento";
+export { regraInterna } from "./regra-interna";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
@@ -294,4 +296,23 @@ export async function proporPlano(
           : "Não consegui verificar todos os dados para preparar o plano.",
     };
   }
+}
+
+export async function conferirRegra(
+  c: ContextoPlano,
+  ativa: boolean,
+  alvo: { id: string } | { nome: string },
+) {
+  await acesso(c, "automation_rules");
+  const q = c.db
+    .from("automation_rules")
+    .select("id,name,is_active,updated_at,trigger_event,trigger_config,conditions,actions")
+    .eq("organization_id", c.org);
+  const { data } = await (
+    "id" in alvo ? q.eq("id", alvo.id) : q.ilike("name", "%" + termo(alvo.nome) + "%")
+  )
+    .limit(2)
+    .throwOnError();
+  const r = unico(data, "Qual é o nome da regra que devo revisar?");
+  return { passo: await revisarRegraComFluxo(c, r, ativa), atual: r.is_active };
 }

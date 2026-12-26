@@ -1,3 +1,5 @@
+import { TETO_TOOLS_POR_AGENTE } from "@/lib/mcp/tools/selecao-por-pacote";
+import { createFollowupFlowSchema } from "@/lib/followup/api-schemas";
 import { z } from "zod";
 import { passoConfiguracaoIA } from "./configuracao-de-ia-schema";
 import { passoOperacao } from "./operacao-ia-schema";
@@ -64,6 +66,153 @@ export const passosComerciais = [
     hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   }),
 ] as const;
+
+const nomeDoFunilOuEtapa = z.string().trim().min(1).max(200);
+const titulo = z.string().trim().min(2).max(80);
+const etiqueta = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .regex(/^[^{}]+$/);
+export const rotina = z.discriminatedUnion("recurso", [
+  z.strictObject({
+    recurso: z.literal("agente"),
+    nome: titulo,
+    instrucoes: z.string().trim().min(20).max(2000),
+    fluxo: titulo.nullable(),
+    funil: z.string().trim().min(1).max(200).nullable().optional(),
+    ferramentas: z.array(z.string().min(1).max(120)).max(TETO_TOOLS_POR_AGENTE).optional(),
+  }),
+  z.strictObject({
+    recurso: z.literal("fluxo"),
+    nome: titulo,
+    etapas: z
+      .array(
+        z.discriminatedUnion("acao", [
+          z.strictObject({
+            acao: z.literal("mensagem"),
+            espera_minutos: z.number().int().min(5).max(129600),
+            texto: z.string().trim().min(2).max(600),
+          }),
+          z.strictObject({
+            acao: z.literal("lembrete"),
+            espera_minutos: z.number().int().min(5).max(129600),
+            texto: titulo,
+            vence_em_dias: z.number().int().min(0).max(365),
+          }),
+        ]),
+      )
+      .min(1)
+      .max(4),
+  }),
+  z.strictObject({
+    recurso: z.literal("automacao"),
+    nome: titulo,
+    evento: z.enum([
+      "lead.created",
+      "lead.won",
+      "lead.lost",
+      "lead.stage_changed",
+      "contact.phone_added",
+      "contact.tag_added",
+    ]),
+    etiqueta: etiqueta.nullable(),
+    recorte: z
+      .strictObject({ funil: nomeDoFunilOuEtapa, etapa: nomeDoFunilOuEtapa.nullable() })
+      .optional(),
+    efeito: z.discriminatedUnion("acao", [
+      z.strictObject({ acao: z.literal("etiquetar"), etiqueta }),
+      z.strictObject({
+        acao: z.literal("tarefa"),
+        titulo,
+        vence_em_dias: z.number().int().min(0).max(365),
+      }),
+      z.strictObject({
+        acao: z.literal("primeira_mensagem"),
+        canal: nome,
+        autorizacao: etiqueta,
+        texto: z.string().trim().min(2).max(600),
+      }),
+      z.strictObject({ acao: z.literal("iniciar"), fluxo: titulo }),
+    ]),
+  }),
+]);
+export type Rotina = z.infer<typeof rotina>;
+export type PedidoDeRotina = z.infer<typeof pedidoDeRotina>;
+export type Rascunho = Extract<Passo, { tipo: "rascunho" }>;
+
+const minutos = z.number().int().min(5).max(129600);
+const nomeDoFluxo = createFollowupFlowSchema.shape.name;
+export const alvoDoEnsaio = z.strictObject({ nome: nomeDoFluxo.nullable() });
+export const pedidoDeEspera = alvoDoEnsaio.extend({
+  rotulo: z.string().trim().min(1).max(60).nullable(),
+  minutos_atuais: minutos.nullable(),
+  novos_minutos: minutos,
+});
+export const pedidoDeRotina = z.strictObject({
+  objetivo: z.string().trim().min(5).max(240),
+  recursos: z.array(rotina).min(1).max(4),
+  fluxos_existentes: z
+    .array(
+      z.strictObject({
+        nome: nomeDoFluxo,
+        ajuste: pedidoDeEspera.omit({ nome: true }).nullable(),
+      }),
+    )
+    .max(3)
+    .optional(),
+});
+export type AjusteDeEspera = Extract<Passo, { tipo: "espera" }>;
+
+const nomeDoAgente = z.string().trim().min(1).max(200);
+const etiquetaDaRegra = z
+  .string()
+  .trim()
+  .min(2)
+  .max(60)
+  .refine(
+    (v) =>
+      !/[{}]/.test(v) &&
+      Array.from(v).every((c) => c.charCodeAt(0) >= 32 && c.charCodeAt(0) !== 127),
+  );
+export const nomesDaRotina = z.strictObject({
+  agente: nomeDoAgente,
+  regra: nomeDoAgente,
+  fluxo: nomeDoAgente,
+});
+export const pedidoDeEtiqueta = z.strictObject({
+  nome: nome.nullable(),
+  somente_com_falha: z.boolean(),
+  nova_etiqueta: etiquetaDaRegra,
+});
+export const pedidoDoAgente = z.strictObject({
+  nome: nomeDoAgente.nullable(),
+  operacao: z.discriminatedUnion("tipo", [
+    z.strictObject({ tipo: z.literal("teste"), fala: z.string().trim().min(1).max(2000) }),
+    z.strictObject({
+      tipo: z.literal("instrucao"),
+      trecho: z.string().min(1).max(2000).nullable(),
+      texto: z.string().trim().min(1).max(2000),
+    }),
+  ]),
+});
+const passoDoAgente = z.strictObject({
+  tipo: z.literal("agente"),
+  id,
+  nome: nomeDoAgente,
+  rascunho: id,
+  numero: z.number().int().positive(),
+  revisao: z.string().regex(/^\d+$/),
+  operacao: pedidoDoAgente.shape.operacao,
+  resultado: z.union([id, z.string().regex(/^[a-f0-9]{64}$/)]),
+});
+export type PassoDoAgente = z.infer<typeof passoDoAgente>;
+const vinculosPublicados = z.strictObject({
+  total: z.number().int().nonnegative(),
+  nomes: z.array(z.string()).max(6),
+  hash: z.string().length(64),
+});
 const pessoa = z.strictObject({ id, nome: z.string(), versao: instante });
 const referenciaComercial = pessoa.extend({ versao: instante.nullable() });
 const alvoDaInbox = {
@@ -75,6 +224,99 @@ const alvoDaInbox = {
   versao: instante,
 };
 export const passo = z.discriminatedUnion("tipo", [
+  passoDoAgente,
+  z.strictObject({ tipo: z.literal("usar_fluxo"), id, nome: nomeDoFluxo, versao: instante }),
+  z.strictObject({
+    tipo: z.literal("vinculo_da_regra"),
+    nomes: nomesDaRotina,
+    id,
+    agente: id,
+    fluxo: id,
+    ativa: z.literal(false),
+    versao: instante,
+    contexto: z.string().regex(/^[a-f0-9]{64}$/),
+    resultado: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
+  z.strictObject({
+    tipo: z.literal("etiqueta_da_regra"),
+    id,
+    nome: z.string(),
+    versao: instante,
+    ativa: z.boolean(),
+    entrada: z.string(),
+    antes: z.string(),
+    depois: etiquetaDaRegra,
+  }),
+  z.strictObject({
+    tipo: z.literal("publicacao"),
+    id,
+    nome: z.string(),
+    versao: instante,
+    anterior: id.nullable(),
+    hash: z.string().length(64),
+    seguinte: z.strictObject({ id, nome: z.string(), versao: instante }).nullable(),
+    regras: vinculosPublicados,
+    agentes: vinculosPublicados,
+    alcance: z.array(z.strictObject({ rotulo: z.string(), valor: z.string() })),
+    gatilho: z.string(),
+    passos: z.array(z.string()).max(10),
+    total: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    tipo: z.literal("retomada"),
+    id,
+    operacao: id,
+    versao: instante,
+    pessoa: z.string(),
+    nome: z.string(),
+    contatoId: id,
+    conversa: id.nullable(),
+    pausa: id.nullable(),
+    esperaMs: z.number().int().nonnegative(),
+    estadoDeVolta: z.enum(["active", "waiting_reply"]),
+  }),
+  z.strictObject({
+    tipo: z.literal("espera"),
+    id,
+    nome: nomeDoFluxo,
+    versao: instante,
+    no: z.string().min(1),
+    rotulo: z.string().max(60),
+    antes: z.number().min(5).max(129600),
+    depois: minutos,
+    hash: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
+  z.strictObject({
+    tipo: z.literal("rascunho"),
+    id,
+    conteudo: rotina,
+    canal_saida: z
+      .strictObject({ id, nome, primeiro_contato: z.literal(true).optional() })
+      .optional(),
+    fluxo_id: id.nullable(),
+    destino: z.strictObject({ funil: pessoa, etapa: pessoa.nullable() }).optional(),
+    versao: instante.nullable(),
+  }),
+  z.strictObject({
+    tipo: z.literal("regra"),
+    id,
+    nome: z.string(),
+    versao: instante,
+    ativa: z.boolean(),
+    entrada: nome.nullable(),
+    saida: nome.nullable(),
+    acompanhamento: z
+      .strictObject({
+        id,
+        nome: z.string(),
+        publicacao: id,
+        tipos_de_passo: z.array(z.string()).min(1).max(32),
+        evento: z.enum(["lead.created", "lead.won", "lead.lost"]),
+      })
+      .optional(),
+    pendentes: z.number().int().nonnegative().optional(),
+  }),
+
   z.strictObject({
     tipo: z.literal("ficha"),
     id,
@@ -154,6 +396,20 @@ export const passo = z.discriminatedUnion("tipo", [
 export const recibo = z.strictObject({
   arquivo: z.string().max(180).optional(),
   avisos: z.array(z.string()).optional(),
+  retomada: z
+    .object({
+      estado: z.enum(["active", "waiting_reply"]),
+      proxima: instante,
+      avancou: z.boolean(),
+    })
+    .optional(),
+  previa: z
+    .strictObject({
+      texto: z.string().max(8000).nullable(),
+      bloqueada: z.boolean(),
+    })
+    .optional(),
+
   id,
   versao: instante,
 });

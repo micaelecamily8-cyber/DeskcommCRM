@@ -145,3 +145,46 @@ Testes da área — [configuracao-de-ia](../../lib/assistente-gerencial/catalogo
 | `material` | Cadastrar material de perguntas e respostas | `preparar_objetivo` |
 | `acervo` | Acrescentar materiais ao rascunho do agente | `preparar_objetivo` |
 | `roteador` | Configurar intenções no roteador pausado | `preparar_objetivo` |
+
+## Rotinas, simulações e ajustes
+
+A [conversa](../../app/api/v1/assistente-gerencial/conversa/route.ts) registra também as
+[ferramentas de rotina](../../lib/assistente-gerencial/catalogo/ferramentas-de-rotina.ts).
+Elas reutilizam os recursos do catálogo. Não some a quantidade de ferramentas à de operações.
+As três leituras estão disponíveis durante a orientação. As demais preparam revisões assinadas.
+
+| Ferramenta | O que o operador pode pedir | Limite e resultado a conferir |
+| --- | --- | --- |
+| `conferir_rotina` | Verificar se um agente, uma regra e um acompanhamento estão ligados | Distinguir vínculo salvo, habilitação e publicação. |
+| `ensaiar_rotina` | Saber se o evento e os filtros permitem a ação | Usar entradas fictícias. Uma regra pausada continua pausada. |
+| `ensaiar_followup` | Percorrer o rascunho com um relógio de teste | Mostrar a espera e o ponto em que seria preciso sair da simulação. |
+| `propor_rotina` | Combinar rascunhos e reaproveitar um fluxo salvo | Até quatro recursos por revisão. O servidor resolve a ordem, os IDs e os vínculos. |
+| `propor_espera` | Mudar uma espera fixa no rascunho | Preservar posições, rótulos manuais e os demais nós. Conferir o desenho completo. |
+| `preparar_agente` | Ajustar a instrução ou testar uma fala no rascunho | Exige administração da empresa. O teste pode consumir créditos e salva a prévia. |
+| `preparar_etiqueta_da_regra` | Corrigir a etiqueta de saída sem mudar o filtro | Conferir a condição e a ação separadamente. O editor ou o diagnóstico identifica a regra. |
+| `preparar_vinculo_da_regra` | Acrescentar um acompanhamento a uma regra pausada | Manter as ações anteriores, conferir o agente e reler a regra ainda pausada. |
+| `propor_publicacao` | Publicar o desenho salvo após revisar o alcance | Exibir vínculos ativos. A ativação de uma regra exige nova revisão. |
+| `preparar_retomada` | Retomar uma inscrição pausada manualmente | Revalidar contato, pausa e tempo restante. A retomada pode levar ao envio após a avaliação do motor. |
+
+### Como auditar uma alteração
+
+A conversa usa a empresa e a pessoa da sessão. Na Inbox, uma referência só aponta um candidato.
+O servidor volta à conversa e exige relação com o registro. A confirmação continua pela
+[rota de planos](../../app/api/v1/assistente-gerencial/plano/route.ts). A operação da área grava
+o efeito, e a [releitura](../../lib/assistente-gerencial/catalogo/executar-plano.ts) confere
+o estado para devolver o recibo. Sobre uma resposta perdida, pedir conferência não pode
+disparar a gravação novamente. A revisão expira e o progresso fica disponível por até sete dias.
+
+Uma solicitação de primeiro contato externo exige que o esquema nativo reconheça a autorização
+específica. Quando a instalação não oferece essa proteção, a preparação para antes de salvar.
+O ensaio não dispara mensagens nem comprova entrega.
+
+### Teste de regressão
+
+Peça para trocar uma espera e conectar um agente novo ao mesmo desenho. Confira a revisão
+antes de qualquer gravação. Mude a versão em outra aba e confirme que a revisão antiga não
+sobrescreve o desenho. No caminho válido, confira o tempo, o rótulo e as posições. Verifique o
+resultado pela chamada direta equivalente e pela conversa com os mesmos dados.
+Os [testes das rotinas](../../lib/assistente-gerencial/catalogo/rotinas.test.ts) e
+[da conversa](../../app/api/v1/assistente-gerencial/conversa/route.test.ts) cobrem o motor,
+a montagem e a separação entre orientar e preparar.

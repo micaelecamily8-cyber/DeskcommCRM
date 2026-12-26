@@ -74,6 +74,14 @@ export async function conferirCatalogoDoPlano(c: ContextoPlano, dados: DadosDoPl
   if (
     !dados.passos.every((p) => {
       const id = operacaoDoPasso(p);
+      if (
+        (p.tipo === "vinculo_da_regra" ||
+          p.tipo === "regra" ||
+          (p.tipo === "rascunho" && p.fluxo_id)) &&
+        !ids.has("fluxo")
+      )
+        return false;
+      if (p.tipo === "publicacao" && p.seguinte && !ids.has("automacao")) return false;
       if (p.tipo === "apoio_inbox" && p.efeito.acao === "rascunho_inbox" && p.efeito.modelo)
         return disponiveis
           .find((o) => o.id === "rascunho_inbox")
@@ -97,6 +105,17 @@ export async function conferirCatalogoDoPlano(c: ContextoPlano, dados: DadosDoPl
 }
 
 export function operacaoDoPasso(p: Passo): Operacao | undefined {
+  if (p.tipo === "rascunho") return p.conteudo.recurso;
+  if (p.tipo === "agente") return "agente";
+  if (p.tipo === "regra" || p.tipo === "vinculo_da_regra" || p.tipo === "etiqueta_da_regra")
+    return "automacao";
+  if (
+    p.tipo === "espera" ||
+    p.tipo === "publicacao" ||
+    p.tipo === "retomada" ||
+    p.tipo === "usar_fluxo"
+  )
+    return "fluxo";
   if (p.tipo === "operacao_ia" || p.tipo === "apoio_inbox") return p.efeito.acao;
   if (p.tipo === "registro_comercial") return p.efeito.acao;
   if (p.tipo === "alteracao_amigo") return p.acao;
