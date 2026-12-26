@@ -464,4 +464,653 @@ export const TEXTOS_PLANOS_DO_OPERADOR = {
       es: "Es posible que ya se haya creado una tarea con los datos anteriores. Revisa la lista de tareas antes de hacer otra solicitud.",
       en: "A task may have been created with the previous details. Check the task list before making another request.",
     },
+  "Identifique uma única campanha para revisar.": {
+    es: "Identifica una única campaña para revisar.",
+    en: "Identify one campaign to review.",
+  },
+  "Confira o estado da campanha antes de continuar.": {
+    es: "Comprueba el estado de la campaña antes de continuar.",
+    en: "Check the campaign status before continuing.",
+  },
+  "O CRM permite salvar o rascunho de e-mail. O envio por esse canal ainda está indisponível.": {
+    es: "Puedes guardar el borrador de correo. El envío por este canal aún no está disponible.",
+    en: "You can save the email draft. Delivery on this channel is currently unavailable.",
+  },
+  "Confira a base legal da campanha.": {
+    es: "Comprueba la base legal de la campaña.",
+    en: "Check the campaign's legal basis.",
+  },
+  "Confira o conteúdo completo na tela da campanha.": {
+    es: "Revisa el contenido completo en la campaña.",
+    en: "Review the full content on the campaign page.",
+  },
+  "Confira esse recorte de público na tela da campanha.": {
+    es: "Revisa este filtro de público en la campaña.",
+    en: "Review this audience filter on the campaign page.",
+  },
+  "Identifique uma única conexão para a campanha.": {
+    es: "Identifica una única conexión para la campaña.",
+    en: "Identify one campaign connection.",
+  },
+  "Não foi possível conferir o público da campanha.": {
+    es: "No se pudo verificar el público de la campaña.",
+    en: "Could not verify the campaign audience.",
+  },
+  "Confira a lista preparada na tela da campanha.": {
+    es: "Revisa la lista preparada en la campaña.",
+    en: "Review the prepared list on the campaign page.",
+  },
+  "O público mudou ou falta consentimento registrado. Revise os destinatários.": {
+    es: "El público cambió o falta el consentimiento registrado. Revisa los destinatarios.",
+    en: "The audience changed or consent is missing. Review the recipients.",
+  },
+  "O CRM recusou a operação. Confira a campanha.": {
+    es: "Se rechazó la operación. Comprueba la campaña.",
+    en: "The operation was declined. Check the campaign.",
+  },
+  "Confira a operação no histórico da campanha.": {
+    es: "Comprueba la operación en el historial de la campaña.",
+    en: "Check the operation in the campaign history.",
+  },
+  "Este compromisso já está confirmado.": {
+    es: "Esta cita ya está confirmada.",
+    en: "This appointment is already confirmed.",
+  },
+  "O compromisso ainda não começou. Para liberar a vaga, peça o cancelamento.": {
+    es: "La cita aún no ha comenzado. Para liberar el horario, solicita la cancelación.",
+    en: "The appointment has not started yet. To free the slot, request a cancellation.",
+  },
+  "Escolha um PDF, PNG ou JPEG de até 10 MB.": {
+    es: "Elige un PDF, PNG o JPEG de hasta 10 MB.",
+    en: "Choose a PDF, PNG or JPEG up to 10 MB.",
+  },
+  "Confira o CNPJ informado.": {
+    es: "Comprueba el CNPJ.",
+    en: "Check the CNPJ.",
+  },
+  "Essa empresa já tem cadastro.": {
+    es: "Esta empresa ya está registrada.",
+    en: "This company already has a record.",
+  },
+  "O código já pertence a um produto.": {
+    es: "Un producto ya usa este código.",
+    en: "A product already uses this code.",
+  },
+  "Confira o código e o preço do produto antes de preparar a proposta.": {
+    es: "Comprueba el código y el precio del producto antes de preparar la propuesta.",
+    en: "Check the product code and price before preparing the proposal.",
+  },
+  "O negócio já tem uma proposta em rascunho.": {
+    es: "Este negocio ya tiene una propuesta en borrador.",
+    en: "This deal already has a draft proposal.",
+  },
+  "Confira os valores da proposta.": {
+    es: "Comprueba los importes de la propuesta.",
+    en: "Check the proposal amounts.",
+  },
+  "Confira a conexão e o conteúdo da campanha.": {
+    es: "Comprueba la conexión y el contenido de la campaña.",
+    en: "Check the campaign connection and content.",
+  },
+  "Confira o modelo de mensagem na tela da campanha.": {
+    es: "Comprueba la plantilla del mensaje en la campaña.",
+    en: "Check the message template on the campaign page.",
+  },
+  "Confira o assunto da campanha de e-mail.": {
+    es: "Comprueba el asunto de la campaña de correo.",
+    en: "Check the email campaign subject.",
+  },
+  "Informe a referência da avaliação de legítimo interesse.": {
+    es: "Indica la referencia de la evaluación de interés legítimo.",
+    en: "Provide the reference for the legitimate interest assessment.",
+  },
+  "O CRM recusou a criação. Confira a configuração na tela de destino.": {
+    es: "Se rechazó el registro. Comprueba la configuración en la pantalla de destino.",
+    en: "Creation was declined. Check the settings on the destination page.",
+  },
+  "A validade da memória já passou.": {
+    es: "La memoria ya venció.",
+    en: "This memory has expired.",
+  },
+  "Confira o caso vinculado à conversa.": {
+    es: "Revisa el caso vinculado a la conversación.",
+    en: "Check the case linked to this conversation.",
+  },
+  "Escolha uma conversa individual.": {
+    es: "Elige una conversación individual.",
+    en: "Select an individual conversation.",
+  },
+  "Só é possível encerrar sem resposta um caso que aguarda a equipe.": {
+    es: "Solo se puede cerrar sin responder un caso que espera al equipo.",
+    en: "Only a case waiting for the team can be closed without replying.",
+  },
+  "A conversa já está na situação solicitada.": {
+    es: "La conversación ya tiene el estado solicitado.",
+    en: "This conversation already has the requested status.",
+  },
+  "Confira o encerramento no histórico do caso.": {
+    es: "Revisa el cierre en el historial del caso.",
+    en: "Check the closure in the case history.",
+  },
+  "A conversa mudou ou tem pendências. Confira a Inbox antes de tentar novamente.": {
+    es: "La conversación cambió o tiene asuntos pendientes. Revisa la bandeja antes de volver a intentarlo.",
+    en: "The conversation changed or has pending items. Check the inbox before retrying.",
+  },
+  "Confira o acesso à conversa.": {
+    es: "Revisa el acceso a la conversación.",
+    en: "Check access to this conversation.",
+  },
+  "Confira a nota no histórico do caso.": {
+    es: "Revisa la nota en el historial del caso.",
+    en: "Check the note in the case history.",
+  },
+  "Abra a conversa na Inbox para conferir o atendimento.": {
+    es: "Abre la conversación en la bandeja para revisarla.",
+    en: "Open the conversation in the inbox to review it.",
+  },
+  "Escolha a conversa na Inbox ou consulte primeiro a fila.": {
+    es: "Elige la conversación en la bandeja o consulta primero la cola.",
+    en: "Select a conversation in the inbox or check the queue first.",
+  },
+  "Consulte o atendimento e escolha o item certo antes de continuar.": {
+    es: "Consulta la atención y elige el elemento correcto antes de continuar.",
+    en: "Review the conversation and select the right item before continuing.",
+  },
+  "Registrar presença": {
+    es: "Registrar asistencia",
+    en: "Mark as attended",
+  },
+  "Registrar falta": {
+    es: "Registrar ausencia",
+    en: "Mark as a no-show",
+  },
+  "Encerrar conversa sem pesquisa": {
+    es: "Cerrar conversación sin encuesta",
+    en: "Close conversation without a survey",
+  },
+  "Há mais de uma ficha com esse nome. Qual é o e-mail cadastrado do contato?": {
+    es: "Hay varias fichas con ese nombre. ¿Cuál es el correo registrado del contacto?",
+    en: "Several records have that name. Which email address is on the contact record?",
+  },
+  "Identifique uma única empresa da lista de prospecção.": {
+    es: "Identifica una única empresa de la lista de prospección.",
+    en: "Identify one company on the prospecting list.",
+  },
+  "Identifique uma única lista de prospecção.": {
+    es: "Identifica una única lista de prospección.",
+    en: "Identify one prospecting list.",
+  },
+  "A lista de prospecção precisa estar em rascunho.": {
+    es: "La lista de prospección debe estar en borrador.",
+    en: "The prospecting list must be a draft.",
+  },
+  "A seleção da lista já corresponde ao pedido.": {
+    es: "La selección de la lista ya coincide con el pedido.",
+    en: "The list selection already matches the request.",
+  },
+  "O CRM recusou a alteração da ficha. Confira os dados e a permissão.": {
+    es: "El CRM rechazó el cambio. Compruebe los datos y los permisos.",
+    en: "The CRM declined the change. Check the record and permissions.",
+  },
+  "Guardar arquivo sem enviar": {
+    es: "Guardar archivo sin enviar",
+    en: "Save file without sending",
+  },
+  "Preparar público": {
+    es: "Preparar público",
+    en: "Prepare audience",
+  },
+  "Autorizar envio da campanha": {
+    es: "Autorizar el envío de la campaña",
+    en: "Authorize campaign delivery",
+  },
+  Consentimento: {
+    es: "Consentimiento",
+    en: "Consent",
+  },
+  "Legítimo interesse": {
+    es: "Interés legítimo",
+    en: "Legitimate interest",
+  },
+  "Incluir etiquetas": {
+    es: "Incluir etiquetas",
+    en: "Include tags",
+  },
+  "Excluir etiquetas": {
+    es: "Excluir etiquetas",
+    en: "Exclude tags",
+  },
+  elegíveis: {
+    es: "elegibles",
+    en: "eligible",
+  },
+  excluídos: {
+    es: "excluidos",
+    en: "excluded",
+  },
+  "Amostra de destinatários": {
+    es: "Muestra de destinatarios",
+    en: "Sample of recipients",
+  },
+  "A lista será preparada para uma revisão posterior.": {
+    es: "La lista se preparará para una revisión posterior.",
+    en: "The list will be prepared for a separate review.",
+  },
+  "Ao confirmar, o motor poderá começar a enviar estas mensagens.": {
+    es: "Al confirmar, el sistema podrá empezar a enviar estos mensajes.",
+    en: "Confirming allows the system to start sending these messages.",
+  },
+  Produto: {
+    es: "Producto",
+    en: "Product",
+  },
+  "Sem controle de estoque": {
+    es: "Sin control de inventario",
+    en: "No stock tracking",
+  },
+  Estoque: {
+    es: "Inventario",
+    en: "Stock",
+  },
+  "Proposta em rascunho": {
+    es: "Propuesta en borrador",
+    en: "Proposal draft",
+  },
+  Validade: {
+    es: "Validez",
+    en: "Valid until",
+  },
+  "O rascunho não envia a proposta nem reserva estoque.": {
+    es: "Guardar un borrador no envía la propuesta ni reserva existencias.",
+    en: "Saving a draft does not send the proposal or reserve stock.",
+  },
+  "Campanha em rascunho": {
+    es: "Campaña en borrador",
+    en: "Campaign draft",
+  },
+  "Prévia do público": {
+    es: "Vista previa del público",
+    en: "Audience preview",
+  },
+  "Amostra parcial": {
+    es: "Muestra parcial",
+    en: "Partial sample",
+  },
+  "Salvar o rascunho. Preparar o público e autorizar o envio exigem revisões separadas.": {
+    es: "Guarda el borrador. Preparar el público y autorizar el envío requieren revisiones separadas.",
+    en: "Save the draft. Preparing the audience and authorizing delivery require separate reviews.",
+  },
+  "Memória ativa da empresa": {
+    es: "Memoria activa de la empresa",
+    en: "Active company memory",
+  },
+  "Material de perguntas e respostas": {
+    es: "Material de preguntas y respuestas",
+    en: "Question and answer material",
+  },
+  "Acervo do rascunho": {
+    es: "Fuentes del borrador",
+    en: "Draft knowledge sources",
+  },
+  "Intenções do roteador": {
+    es: "Intenciones del enrutador",
+    en: "Router intents",
+  },
+  "Já corresponde ao pedido. Manter configuração.": {
+    es: "Ya corresponde a lo solicitado. Mantener la configuración.",
+    en: "Already matches the request. Keep this configuration.",
+  },
+  "Adicionar ao rascunho": {
+    es: "Añadir al borrador",
+    en: "Add to draft",
+  },
+  "Conferir destinos existentes": {
+    es: "Revisar destinos existentes",
+    en: "Review existing destinations",
+  },
+  "Configurar com roteamento pausado": {
+    es: "Configurar con el enrutamiento pausado",
+    en: "Configure with routing paused",
+  },
+  "Pausar IA nesta conversa": {
+    es: "Pausar IA en esta conversación",
+    en: "Pause AI in this conversation",
+  },
+  "Retirar pausa da IA": {
+    es: "Quitar pausa de IA",
+    en: "Unpause AI",
+  },
+  "Devolver atendimento à IA": {
+    es: "Devolver atención a la IA",
+    en: "Return conversation to AI",
+  },
+  "Criar sugestão de retomada": {
+    es: "Crear sugerencia de reactivación",
+    en: "Suggest reactivation",
+  },
+  "Agendar retorno ao cliente": {
+    es: "Programar seguimiento del cliente",
+    en: "Schedule customer follow-up",
+  },
+  "Cancelar retorno agendado": {
+    es: "Cancelar seguimiento programado",
+    en: "Cancel scheduled follow-up",
+  },
+  "Iniciar acompanhamento publicado": {
+    es: "Iniciar seguimiento publicado",
+    en: "Start published flow",
+  },
+  "A pessoa responsável continua com a conversa.": {
+    es: "La persona responsable conserva la conversación.",
+    en: "The conversation keeps its current owner.",
+  },
+  "Você assume esta conversa ao pausar a IA.": {
+    es: "Al pausar la IA, asumes esta conversación.",
+    en: "Pausing AI assigns this conversation to you.",
+  },
+  "A IA poderá atender a próxima mensagem. Não há atendente atribuído.": {
+    es: "La IA podrá responder al próximo mensaje. No hay agente humano asignado.",
+    en: "AI can handle the next message. No human agent is assigned.",
+  },
+  "O atendimento volta à IA. A conversa fica sem responsável humano e perde a trava temporária.": {
+    es: "La IA retoma la atención. Se libera a la persona responsable y se quita el bloqueo temporal.",
+    en: "AI takes over. This releases the human owner and removes the temporary hold.",
+  },
+  "A equipe decide se vai retomar o contato. Esta sugestão não envia mensagem.": {
+    es: "El equipo decide si retoma el contacto. La sugerencia no envía mensajes.",
+    en: "The team decides whether to reconnect. This suggestion sends no message.",
+  },
+  "O fluxo começa após a confirmação e pode enviar mensagens ao cliente.": {
+    es: "El flujo empieza tras la confirmación y puede enviar mensajes al cliente.",
+    en: "The flow starts after confirmation and may message the customer.",
+  },
+  "Este retorno pode enviar uma mensagem ao cliente. O horário efetivo pode variar.": {
+    es: "Este seguimiento puede enviar un mensaje al cliente. La hora efectiva puede variar.",
+    en: "This follow-up may message the customer. The actual time may vary.",
+  },
+  "Só o retorno indicado será cancelado.": {
+    es: "Solo se cancelará el seguimiento indicado.",
+    en: "Only this scheduled follow-up will be cancelled.",
+  },
+  "A sugestão vai para revisão no negócio. O cartão só muda após a aprovação do campo.": {
+    es: "La sugerencia se revisa en el negocio. La tarjeta solo cambia tras aprobar el campo.",
+    en: "The suggestion goes to the deal for review. The card changes only after the field is approved.",
+  },
+  "Ao confirmar, você salva a alteração na ficha em seu nome.": {
+    es: "Al confirmar, guardas el cambio en la ficha a tu nombre.",
+    en: "Confirm to save this change to the contact under your name.",
+  },
+  "Guardar rascunho sem enviar": {
+    es: "Guardar borrador sin enviar",
+    en: "Save draft without sending",
+  },
+  "Registrar nota no caso": {
+    es: "Registrar nota en el caso",
+    en: "Add case note",
+  },
+  "Resolver caso sem responder": {
+    es: "Resolver caso sin responder",
+    en: "Resolve case without replying",
+  },
+  "O arquivo vai para o armazenamento privado da conversa. A IA não lê o conteúdo.": {
+    es: "El archivo se guarda en el almacenamiento privado de la conversación. La IA no lee el contenido.",
+    en: "The file goes to the conversation’s private storage. AI does not read its contents.",
+  },
+  "A resolução é definitiva. Nenhuma resposta será enviada ao cliente.": {
+    es: "La resolución es definitiva. No se enviará ninguna respuesta al cliente.",
+    en: "Resolution is final. No reply will be sent to the customer.",
+  },
+  "Cadastrar paciente e vincular ao contato": {
+    es: "Registrar paciente y vincularlo al contacto",
+    en: "Register patient and link to contact",
+  },
+  "Vincular paciente existente ao contato": {
+    es: "Vincular paciente existente al contacto",
+    en: "Link existing patient to contact",
+  },
+  "Alterar nome do paciente": {
+    es: "Cambiar nombre del paciente",
+    en: "Change patient name",
+  },
+  "Confirmar presença na consulta": {
+    es: "Confirmar asistencia a la cita",
+    en: "Confirm appointment attendance",
+  },
+  "Remarcar consulta": {
+    es: "Reprogramar cita",
+    en: "Reschedule appointment",
+  },
+  "O cadastro usa o telefone da ficha do contato.": {
+    es: "El registro usa el teléfono de la ficha del contacto.",
+    en: "Registration uses the phone number from the contact record.",
+  },
+  "Alteração conferida no Amigo.": {
+    es: "Cambio verificado en Amigo.",
+    en: "Change verified in Amigo.",
+  },
+  "Confirme apenas se o paciente autorizou esta alteração no Amigo.": {
+    es: "Confirme solo si el paciente autorizó este cambio en Amigo.",
+    en: "Confirm only if the patient authorized this change in Amigo.",
+  },
+  "Setor da equipe": {
+    es: "Sector del equipo",
+    en: "Team department",
+  },
+  "Sem descrição": {
+    es: "Sin descripción",
+    en: "No description",
+  },
+  "Responsável padrão": {
+    es: "Responsable predeterminado",
+    en: "Default owner",
+  },
+  "Responsável pelo negócio": {
+    es: "Responsable del negocio",
+    en: "Deal owner",
+  },
+  "A tarefa foi pulada por falta de responsável. Confira a regra na próxima entrada na etapa.": {
+    es: "Se omitió la tarea porque faltaba un responsable. Comprueba la regla la próxima vez que el negocio entre en la etapa.",
+    en: "The task was skipped because there was no owner. Check the rule the next time the deal enters the stage.",
+  },
+  "A atribuição não move o negócio nem repete a automação anterior.": {
+    es: "La asignación no mueve el negocio ni repite la automatización anterior.",
+    en: "Assigning an owner does not move the deal or replay the previous automation.",
+  },
+  "Encerrar caso sem responder": {
+    es: "Cerrar caso sin responder",
+    en: "Close case without replying",
+  },
+  "Reabrir conversa": {
+    es: "Reabrir conversación",
+    en: "Reopen conversation",
+  },
+  "O encerramento do caso é definitivo. A conversa e o negócio ficam como estão.": {
+    es: "El cierre del caso es definitivo. La conversación y el negocio se mantienen como están.",
+    en: "Closing the case is final. The conversation and deal stay as they are.",
+  },
+  "Apenas a conversa muda. Casos e negócios mantêm a situação atual.": {
+    es: "Solo cambia la conversación. Los casos y negocios conservan su estado actual.",
+    en: "Only the conversation changes. Cases and deals keep their current status.",
+  },
+  "Remarcar compromisso": {
+    es: "Reprogramar cita",
+    en: "Reschedule appointment",
+  },
+  "Cancelar compromisso": {
+    es: "Cancelar cita",
+    en: "Cancel appointment",
+  },
+  "Confirmar compromisso": {
+    es: "Confirmar cita",
+    en: "Confirm appointment",
+  },
+  "Os avisos e as automações da Agenda continuam valendo.": {
+    es: "Se mantienen los avisos y las automatizaciones de la Agenda.",
+    en: "Calendar notifications and automations still apply.",
+  },
+  "Selecionar empresa": {
+    es: "Seleccionar empresa",
+    en: "Select company",
+  },
+  "Desmarcar empresa": {
+    es: "Desmarcar empresa",
+    en: "Deselect company",
+  },
+  "Setor de atendimento": {
+    es: "Sector de atención",
+    en: "Service team",
+  },
+  "O responsável continua na conversa.": {
+    es: "La conversación conserva su responsable.",
+    en: "The current assignee keeps this conversation.",
+  },
+  "A fila poderá distribuir a conversa a um atendente.": {
+    es: "La cola podrá asignar la conversación a una persona del equipo.",
+    en: "The queue may assign this conversation to a team member.",
+  },
+  "Encaminhar atendimento": {
+    es: "Transferir atención",
+    en: "Transfer conversation",
+  },
+  "O atendimento passa para uma pessoa.": {
+    es: "Una persona se hará cargo de la conversación.",
+    en: "A person takes over this conversation.",
+  },
+  "Número de destino": {
+    es: "Número de destino",
+    en: "Destination number",
+  },
+  "O negócio acompanha o atendente.": {
+    es: "El negocio pasa al nuevo responsable.",
+    en: "The deal moves with the assignee.",
+  },
+  "O negócio conserva seu responsável.": {
+    es: "El negocio conserva su responsable.",
+    en: "The deal keeps its owner.",
+  },
+  "Nome de preferência": {
+    es: "Nombre preferido",
+    en: "Preferred name",
+  },
+  "Já consta na ficha": {
+    es: "Ya consta en la ficha",
+    en: "Already on record",
+  },
+  "Sem nome de preferência": {
+    es: "Sin nombre preferido",
+    en: "No preferred name",
+  },
+  "Usar contato existente": {
+    es: "Usar contacto existente",
+    en: "Use existing contact",
+  },
+  "Cadastrar contato": {
+    es: "Crear contacto",
+    en: "Create contact",
+  },
+  "A ficha será mantida como está.": {
+    es: "La ficha se mantendrá como está.",
+    en: "The contact record will stay as it is.",
+  },
+  "Sem abrir conversa nem enviar mensagem.": {
+    es: "No se abrirá una conversación ni se enviará un mensaje.",
+    en: "No conversation will be opened or message sent.",
+  },
+  "Negócio sem responsável": {
+    es: "Negocio sin responsable",
+    en: "Unassigned deal",
+  },
+  "Apagar tarefa definitivamente": {
+    es: "Eliminar tarea definitivamente",
+    en: "Permanently delete task",
+  },
+  "A exclusão não pode ser desfeita. Para manter o histórico, conclua a tarefa.": {
+    es: "La eliminación no se puede deshacer. Para conservar el historial, completa la tarea.",
+    en: "This cannot be undone. Complete the task to keep its history.",
+  },
+  "Revisar marcadores": {
+    es: "Revisar etiquetas",
+    en: "Review tags",
+  },
+  "Sugerir dado na ficha": {
+    es: "Sugerir dato en la ficha",
+    en: "Suggest a contact field",
+  },
+  "A ficha só muda quando alguém aprovar a sugestão.": {
+    es: "La ficha solo cambia cuando alguien aprueba la sugerencia.",
+    en: "The contact only changes after someone approves the suggestion.",
+  },
+  "Vincular participante": {
+    es: "Vincular participante",
+    en: "Link participant",
+  },
+  "Desvincular participante": {
+    es: "Desvincular participante",
+    en: "Unlink participant",
+  },
+  "Sem função definida": {
+    es: "Sin función definida",
+    en: "No role assigned",
+  },
+  "Criar nova tentativa de venda": {
+    es: "Crear nuevo intento de venta",
+    en: "Create a new sales opportunity",
+  },
+  "O negócio original permanece encerrado.": {
+    es: "El negocio original sigue cerrado.",
+    en: "The original deal stays closed.",
+  },
+  "Registrar negócio ganho": {
+    es: "Registrar negocio ganado",
+    en: "Mark deal as won",
+  },
+  "Registrar negócio perdido": {
+    es: "Registrar negocio perdido",
+    en: "Mark deal as lost",
+  },
+  "Esta alteração pode iniciar automações da empresa.": {
+    es: "Este cambio puede iniciar automatizaciones de la empresa.",
+    en: "This change may trigger company automations.",
+  },
+  "Referência privada": {
+    es: "Referencia privada",
+    en: "Private reference",
+  },
+  "Abrir registro": {
+    es: "Abrir registro",
+    en: "Open record",
+  },
+  "Confirmar este passo": {
+    es: "Confirmar este paso",
+    en: "Confirm this step",
+  },
+  Briefing: {
+    es: "Briefing",
+    en: "Brief",
+  },
+  Paciente: {
+    es: "Paciente",
+    en: "Patient",
+  },
+  "Reserva na clínica": {
+    es: "Reserva en la clínica",
+    en: "Clinic appointment",
+  },
+  Particular: {
+    es: "Particular",
+    en: "Self-pay",
+  },
+  "Reserva conferida pelo comprovante da clínica.": {
+    es: "Reserva verificada con el comprobante de la clínica.",
+    en: "Booking verified against the clinic's receipt.",
+  },
+  "Confirme apenas se o paciente autorizou esse horário. A confirmação envia a reserva à clínica.":
+    {
+      es: "Confirma solo si el paciente autorizó este horario. La confirmación envía la reserva a la clínica.",
+      en: "Confirm only if the patient agreed to this time. Confirming sends the booking to the clinic.",
+    },
+  "Mover negócio": {
+    es: "Mover negocio",
+    en: "Move deal",
+  },
 };

@@ -16,6 +16,7 @@ export const pedidoDeInvestigacao = z.strictObject({
 });
 
 export type Referencia = {
+  abrirEmOutraAba?: boolean;
   nome: string;
   href: string;
   estado?: string;
@@ -67,7 +68,7 @@ const restrito = { estado: "acesso_restrito" };
 const trecho = (nome: string) => "%" + nome.replace(/[\\%_]/g, (m) => "\\" + m) + "%";
 async function leitorAutorizado(
   c: Contexto,
-  resource: "automation_rules" | "channel_sessions" | "conversations",
+  resource: "automation_rules" | "channel_sessions" | "conversations" | "crm_leads" | "crm_tasks",
 ) {
   const acesso = await requireRole(resource === "channel_sessions" ? "admin" : "manager", {
     resource,
@@ -112,13 +113,14 @@ async function conexao(
   };
 }
 
-async function historico(
+export async function historico(
   db: SupabaseClient<Database>,
   c: Contexto,
   regra: string,
   contato: string | null,
   fonte: Referencia,
   hora: Intl.DateTimeFormat,
+  eventoId?: string,
 ) {
   const execucoes = db
     .from("automation_rule_runs")
@@ -127,9 +129,10 @@ async function historico(
     )
     .eq("organization_id", c.org)
     .eq("rule_id", regra);
+  if (eventoId) execucoes.eq("event_id", eventoId);
   const { data, error } = await (contato ? execucoes.eq("contact_id", contato) : execucoes)
     .order("created_at", { ascending: false })
-    .limit(1)
+    .limit(eventoId ? 2 : 1)
     .maybeSingle();
   if (error) return indisponivel;
   if (!data) return { estado: "sem_execucao_visivel_neste_escopo" };
@@ -146,6 +149,11 @@ async function historico(
   const motivos = primeiros.flatMap((r) =>
     r.motivo ? [{ ordem: r.ordem, codigo: r.motivo }] : [],
   );
+  let tarefasDaEtapa;
+  if (eventoId && primeiros.some(r=>r.tipo==="create_task") && await leitorAutorizado(c,"crm_leads") && await leitorAutorizado(c,"crm_tasks")) {
+    const { conferirTarefasDaEtapa }=await import("./catalogo/tarefas-da-etapa");
+    tarefasDaEtapa=await conferirTarefasDaEtapa(db,c.org,eventoId,data.contact_id,resultados.slice(0,12));
+  }
   c.referencia({ ...fonte, estado, em: data.created_at, motivos });
   return {
     estado,
@@ -153,6 +161,7 @@ async function historico(
     fuso: hora.resolvedOptions().timeZone,
     total_de_resultados: resultados.length,
     primeiros_resultados: primeiros,
+    ...(tarefasDaEtapa && {tarefas_da_etapa:tarefasDaEtapa}),
   };
 }
 

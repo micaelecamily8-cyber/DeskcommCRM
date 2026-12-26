@@ -15,6 +15,7 @@ export async function responderComIaDaEmpresa(params: {
   tools?: Parameters<typeof runModelCall>[2]["tools"];
   pararQuando?: Parameters<typeof runModelCall>[2]["pararQuando"];
   maxOutputTokens?: number;
+  maxPassos?: number;
 }) {
   if (!(await assistenteHabilitado(params.organizationId))) {
     throw new Error("O assistente está desligado nesta empresa.");
@@ -27,6 +28,6 @@ export async function responderComIaDaEmpresa(params: {
     ...(params.tools ? { tools: params.tools } : {}),
     ...(params.pararQuando ? { pararQuando: params.pararQuando } : {}),
     maxOutputTokens: params.maxOutputTokens ?? 700,
-    ...(params.tools ? { maxSteps: params.conversa === "conversa" ? 3 : 2 } : {}),
+    ...(params.tools ? { maxSteps: params.maxPassos ?? (params.conversa === "conversa" ? 3 : 2) } : {}),
   });
 }

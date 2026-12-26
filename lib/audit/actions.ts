@@ -1970,6 +1970,7 @@ export const AUDIT_ACTIONS = [
   "cron.hotelaria_stay_date",
   "assistant.enabled_changed",
   "assistant.history_saved",
+  "assistant.media_uploaded",
   "assistant.plan_cancelled",
   "assistant.plan_reviewed",
   "assistant.plan_step_verified",

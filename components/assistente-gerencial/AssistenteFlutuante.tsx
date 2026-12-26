@@ -199,6 +199,7 @@ export function AssistenteFlutuante({
           prazo?: PropostaDePrazo;
           tarefa?: RascunhoDeTarefa;
           plano?: Plano;
+          demais_revisoes?: Plano[];
           revisao_recuperada?: Pick<Revisao, "incerto" | "alterados">;
         };
       }>(
@@ -237,7 +238,18 @@ export function AssistenteFlutuante({
               : undefined,
       };
       const vigente = expiraEm !== null && expiraEm > recebidoEm;
-      conversar((anteriores) => acrescentar(vigente ? anteriores : [], nova, resposta));
+      conversar((anteriores) => {
+        const itens = acrescentar(vigente ? anteriores : [], nova, resposta);
+        const complementares: Mensagem[] = data.plano
+          ? (data.demais_revisoes ?? []).map((plano, i) => ({
+              ...nova,
+              role: "assistant",
+              content: t("Revisão") + " " + (i + 2),
+              revisao: { plano },
+            }))
+          : [];
+        return [...itens, ...complementares].slice(-12);
+      });
       if (!vigente) expirar(recebidoEm + 86_400_000);
       escrever("");
     } catch (erro) {
@@ -428,7 +440,14 @@ export function AssistenteFlutuante({
                         {m.referencias?.map((fonte, indice) => (
                           <div key={indice} className="mt-1 text-xs break-words">
                             {!fonte.em && (
-                              <Link href={fonte.href} prefetch={false} className="underline">
+                              <Link
+                                href={fonte.href}
+                                {...(fonte.abrirEmOutraAba
+                                  ? { target: "_blank", rel: "noopener noreferrer" }
+                                  : {})}
+                                prefetch={false}
+                                className="underline"
+                              >
                                 {fonte.estado ? fonte.nome : t(fonte.nome)}
                               </Link>
                             )}

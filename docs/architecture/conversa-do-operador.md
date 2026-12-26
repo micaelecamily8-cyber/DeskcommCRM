@@ -159,3 +159,7 @@ para o progresso. A rotina de retenção trata os dois prazos.
 Ao integrar uma nova versão, confira a última definição no banco e exercite reinstalação com
 dados no teste [Studio e planos](../../tests/invariants/assistente-studio-e-planos.test.ts).
 Confira também instalação limpa e atualização a partir de cada contribuição isolada.
+
+## Operações por área
+
+O [catálogo do operador](catalogo-do-operador.md) descreve consultas, revisões, comprovantes e testes por área.
