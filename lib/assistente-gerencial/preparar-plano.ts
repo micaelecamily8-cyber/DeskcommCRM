@@ -274,7 +274,7 @@ export async function proporPlano(
     } else {
       if (!pedido.publico || !fuso)
         throw new Impedimento("Informe os contatos e confira o fuso da aba.");
-      new Intl.DateTimeFormat("pt-BR", { timeZone: fuso });
+      new Intl.DateTimeFormat(undefined, { timeZone: fuso });
       const alvos = await selecionar(c, pedido.publico, fuso);
       if (alvos.length * pedido.passos.length > 12)
         throw new Impedimento("Reduza o plano para até doze passos.");

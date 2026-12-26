@@ -65,7 +65,7 @@ const emTela = /^\/app\/webhooks\/automacoes\/([^/]+)\/?$/;
 const indisponivel = { estado: "consulta_indisponivel" };
 const restrito = { estado: "acesso_restrito" };
 const trecho = (nome: string) => "%" + nome.replace(/[\\%_]/g, (m) => "\\" + m) + "%";
-async function permitido(
+async function leitorAutorizado(
   c: Contexto,
   resource: "automation_rules" | "channel_sessions" | "conversations",
 ) {
@@ -73,7 +73,7 @@ async function permitido(
     resource,
     requestId: c.requestId,
   });
-  return acesso.ok && acesso.org.orgId === c.org && acesso.user.id === c.usuario;
+  return acesso.ok && acesso.org.orgId === c.org && acesso.user.id === c.usuario ? acesso.user : null;
 }
 
 async function conexao(
@@ -83,7 +83,7 @@ async function conexao(
   nome: string | null,
 ) {
   if (!id && !nome) return { estado: "sem_vinculo_explicito" };
-  if (!(await permitido(c, "channel_sessions"))) return { ...restrito, papel_minimo: "admin" };
+  if (!(await leitorAutorizado(c, "channel_sessions"))) return { ...restrito, papel_minimo: "admin" };
   const busca = db
     .from("channel_sessions")
     .select("display_name,status,metadata,last_status_change_at,last_health_check_at")
@@ -118,6 +118,7 @@ async function historico(
   regra: string,
   contato: string | null,
   fonte: Referencia,
+  hora: Intl.DateTimeFormat,
 ) {
   const execucoes = db
     .from("automation_rule_runs")
@@ -148,8 +149,8 @@ async function historico(
   c.referencia({ ...fonte, estado, em: data.created_at, motivos });
   return {
     estado,
-    criada_em: relogio(c.fuso).format(new Date(data.created_at)),
-    fuso: relogio(c.fuso).resolvedOptions().timeZone,
+    criada_em: hora.format(new Date(data.created_at)),
+    fuso: hora.resolvedOptions().timeZone,
     total_de_resultados: resultados.length,
     primeiros_resultados: primeiros,
   };
@@ -169,7 +170,7 @@ export async function investigar(c: Contexto, pedido: z.infer<typeof pedidoDeInv
     let contato: string | null = null;
     let canal: string | null = null;
     if (c.caminho === "/app/inbox" && c.conversa) {
-      if (!(await permitido(c, "conversations"))) return restrito;
+      if (!(await leitorAutorizado(c, "conversations"))) return restrito;
       const { data, error } = await db
         .from("conversations")
         .select(
@@ -194,7 +195,8 @@ export async function investigar(c: Contexto, pedido: z.infer<typeof pedidoDeInv
         origem: nome ? "busca_por_nome" : "canal_da_conversa",
         conexao: await conexao(db, c, nome ? null : canal, nome),
       };
-    if (!(await permitido(c, "automation_rules"))) return restrito;
+    const leitor = await leitorAutorizado(c, "automation_rules");
+    if (!leitor) return restrito;
     const regras = db
       .from("automation_rules")
       .select("id,name,actions,is_active,updated_at")
@@ -219,7 +221,7 @@ export async function investigar(c: Contexto, pedido: z.infer<typeof pedidoDeInv
       ativa_agora: regra.is_active,
       atualizada_em: regra.updated_at,
       escopo: contato ? "mesmo_contato_sem_prova_de_vinculo_com_a_mensagem" : "regra_em_geral",
-      ultima_execucao_criada: await historico(db, c, regra.id, contato, fonte),
+      ultima_execucao_criada: await historico(db, c, regra.id, contato, fonte, relogio(c.fuso, leitor.idioma)),
       conexao_explicita_nas_acoes_atuais:
         ids.size > 1 ? { estado: "varias_conexoes" } : await conexao(db, c, unica ?? null, null),
       mesma_conexao_da_conversa: canal && ids.size === 1 ? unica === canal : null,
