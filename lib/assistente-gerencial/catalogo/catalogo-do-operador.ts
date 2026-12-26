@@ -105,8 +105,9 @@ export async function conferirCatalogoDoPlano(c: ContextoPlano, dados: DadosDoPl
 }
 
 export function operacaoDoPasso(p: Passo): Operacao | undefined {
+  if (p.tipo === "etapa_do_funil" || p.tipo === "versao_do_agente") return p.pedido.acao;
   if (p.tipo === "rascunho") return p.conteudo.recurso;
-  if (p.tipo === "agente") return "agente";
+  if (p.tipo === "agente") return p.operacao.tipo === "teste" ? "testar_agente" : "agente";
   if (p.tipo === "regra" || p.tipo === "vinculo_da_regra" || p.tipo === "etiqueta_da_regra")
     return "automacao";
   if (

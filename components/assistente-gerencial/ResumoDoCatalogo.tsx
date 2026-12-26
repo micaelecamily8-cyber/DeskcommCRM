@@ -614,6 +614,44 @@ export function ResumoDoCatalogo({
         </p>
       </div>
     );
+  if (p.tipo === "etapa_do_funil") {
+    const q = p.pedido;
+    return (
+      <div>
+        <strong>{q.funil}</strong>
+        <p>
+          {q.acao === "criar_etapa"
+            ? t("Criar etapa") + " · " + q.novo
+            : q.acao === "renomear_etapa"
+              ? q.atual + " → " + q.novo
+              : t("Arquivar etapa vazia") + " · " + q.atual}
+        </p>
+      </div>
+    );
+  }
+  if (p.tipo === "versao_do_agente")
+    return (
+      <div className="break-words">
+        <strong>
+          {p.pedido.acao === "publicar_agente"
+            ? t("Publicar versão")
+            : t("Restaurar e publicar uma cópia")}{" "}
+          · {p.pedido.agente}
+        </strong>
+        <p>
+          {p.anterior === null ? t("Sem versão publicada") : "v" + p.anterior} → v{p.pedido.numero}
+        </p>
+        <p>
+          {p.pausado ? t("Agente pausado") : t("A mudança pode afetar os próximos atendimentos.")}
+        </p>
+        <p>
+          {p.modelo} · {p.ferramentas.length} {t("ferramentas")}
+        </p>
+        <a className="underline" href={"/app/ai/agents/" + p.id} target="_blank" rel="noreferrer">
+          {t("Conferir instruções e canais antes de publicar")}
+        </a>
+      </div>
+    );
   if (p.tipo === "responsavel_do_negocio")
     return (
       <div>
@@ -624,7 +662,7 @@ export function ResumoDoCatalogo({
           {p.pessoa} · {p.id.slice(0, 8)}
         </p>
         <p>
-          {t("Sem responsável")} → {p.nome}
+          {p.anterior?.nome ?? t("Sem responsável")} → {p.nome}
         </p>
         {p.diagnostico && (
           <>
@@ -775,12 +813,17 @@ export function ResumoDoCatalogo({
     return (
       <div>
         <strong>
-          {t("Nome de preferência")} · {p.contato.nome}
+          {p.campo === "phone_number"
+            ? t("Telefone")
+            : p.campo === "email"
+              ? t("E-mail")
+              : t("Nome de preferência")}{" "}
+          · {p.contato.nome}
         </strong>
         <p>
           {p.antes === p.depois
             ? t("Já consta na ficha")
-            : `${p.antes || t("Sem nome de preferência")} →`}{" "}
+            : `${p.antes || (p.campo ? t("Não informado") : t("Sem nome de preferência"))} →`}{" "}
           {p.depois}
         </p>
       </div>
@@ -849,7 +892,8 @@ export function ResumoDoCatalogo({
 }
 
 export function destinoDoCatalogo(p: Passo, id: string) {
-  if (p.tipo === "agente") return "/app/ai/agents/" + p.id;
+  if (p.tipo === "etapa_do_funil") return "/app/kanban";
+  if (p.tipo === "agente" || p.tipo === "versao_do_agente") return "/app/ai/agents/" + p.id;
   if (p.tipo === "retomada") return "/app/ai/followups/enrollments/" + p.id;
   if (p.tipo === "publicacao" || p.tipo === "espera" || p.tipo === "usar_fluxo")
     return "/app/ai/followups/" + p.id;

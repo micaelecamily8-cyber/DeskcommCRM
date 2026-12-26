@@ -185,7 +185,7 @@ export async function PATCH(
   req: NextRequest,
   ctx: {
     params: Promise<{ id: string }>;
-    revisao?: { empresa: string; usuario: string; versao: string; antes: string | null };
+    revisao?: { empresa: string; usuario: string; versao: string; antes: string | null; campo?: "phone_number" | "email" | "display_name" };
   },
 ): Promise<Response> {
   const supportDenied = await requireSupportWrite();
@@ -232,7 +232,7 @@ export async function PATCH(
         authz.actor.type !== "user" ||
         authz.actor.id !== ctx.revisao.usuario ||
         Object.keys(input).length !== 1 ||
-        !input.display_name)
+        !input[ctx.revisao.campo ?? "display_name"])
     ) {
       return fail(
         "state_conflict",

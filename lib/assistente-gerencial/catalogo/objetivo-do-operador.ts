@@ -83,6 +83,9 @@ function alvoDoAjuste(p: Plano["dados"]["passos"][number]) {
       return p.tipo + "/" + p.negocio + "/" + p.campo;
     case "diagnostico_comercial":
     case "editar_tarefa":
+    case "etapa_do_funil":
+    case "versao_do_agente":
+    case "responsavel_do_negocio":
     case "editar_setor":
     case "responsavel_do_tipo":
     case "acao_campanha":
@@ -96,6 +99,9 @@ export function incluirAjustesRevisados(base: Plano[], ajustes: Plano[], objetiv
   const grupos = [...base];
   const alvos = new Set(base.flatMap((g) => g.dados.passos.map(alvoDoAjuste)).filter(Boolean));
   const independente = (p: Plano["dados"]["passos"][number]) =>
+    p.tipo === "etapa_do_funil" ||
+    p.tipo === "versao_do_agente" ||
+    p.tipo === "responsavel_do_negocio" ||
     p.tipo === "acao_campanha" ||
     p.tipo === "compromisso" ||
     p.tipo === "operacao_ia" ||
@@ -176,6 +182,16 @@ export async function prepararObjetivo(
     if (!fuso) throw new Impedimento("Informe os contatos e confira o fuso da aba.");
     const publico = comercial.publico;
     const porFicha = publico.por === "pessoas";
+    for (const op of comercial.passos) {
+      if (op.tipo !== "tratamento" || !op.campo || op.campo === "display_name") continue;
+      if (!(
+        (publico.por === "nomes" && publico.nomes.length === 1) ||
+        (publico.por === "cadastro" && op.campo !== "email")
+      ))
+        throw new Impedimento(
+          "Para alterar telefone ou e-mail, use um único contato pelo nome exato. Em caso de homônimos, altere o e-mail pela ficha.",
+        );
+    }
     if (!porFicha && !comercial.passos.length)
       throw new Impedimento("O que deseja fazer com os contatos?");
     const maximo = Math.min(4, Math.floor(12 / (comercial.passos.length + Number(porFicha))));

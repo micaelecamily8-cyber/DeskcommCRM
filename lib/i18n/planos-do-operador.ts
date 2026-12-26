@@ -1,4 +1,97 @@
 export const TEXTOS_PLANOS_DO_OPERADOR = {
+  "Criar etapa": { en: "Create stage", es: "Crear etapa" },
+  "Arquivar etapa vazia": { en: "Archive empty stage", es: "Archivar etapa vacía" },
+  "Publicar versão": { en: "Publish version", es: "Publicar versión" },
+  "Restaurar e publicar uma cópia": {
+    en: "Restore and publish a copy",
+    es: "Restaurar y publicar una copia",
+  },
+  "Sem versão publicada": { en: "No published version", es: "Sin versión publicada" },
+  "A mudança pode afetar os próximos atendimentos.": {
+    en: "This change can affect future conversations.",
+    es: "El cambio puede afectar las próximas conversaciones.",
+  },
+  "Conferir instruções e canais antes de publicar": {
+    en: "Check instructions and channels before publishing",
+    es: "Revisar instrucciones y canales antes de publicar",
+  },
+  "Restaurar e publicar": { en: "Restore and publish", es: "Restaurar y publicar" },
+  ferramentas: { en: "tools", es: "herramientas" },
+  "Não informado": { en: "Not specified", es: "Sin especificar" },
+  "Informe na mensagem o telefone completo com + e código do país.": {
+    en: "Include the full phone number with + and country code in your message.",
+    es: "Incluye en tu mensaje el teléfono completo con + y el código del país.",
+  },
+  "Informe o novo e-mail na mensagem.": {
+    en: "Include the new email address in your message.",
+    es: "Incluye el nuevo correo en tu mensaje.",
+  },
+  "Escolha telefone ou e-mail para corrigir a ficha.": {
+    en: "Choose phone or email to correct the contact.",
+    es: "Elige teléfono o correo para corregir la ficha.",
+  },
+  "Confirme o nome do vendedor atual.": {
+    en: "Confirm the current salesperson’s name.",
+    es: "Confirma el nombre del vendedor actual.",
+  },
+  "A pessoa já é responsável por este negócio.": {
+    en: "This person already owns the deal.",
+    es: "Esta persona ya está a cargo del negocio.",
+  },
+  "Escolha primeiro o destino dos negócios desta etapa. Não vou movê-los ao arquivar.": {
+    en: "Choose a destination for these deals first. Archiving will not move them.",
+    es: "Elige primero el destino de los negocios. No se moverán al archivar.",
+  },
+  "Essa etapa já tem esse nome.": {
+    en: "This stage already has that name.",
+    es: "Esta etapa ya tiene ese nombre.",
+  },
+  "Informe o nome exato de uma etapa ativa desse funil.": {
+    en: "Enter the exact name of an active stage in this pipeline.",
+    es: "Indica el nombre exacto de una etapa activa de este embudo.",
+  },
+  "Informe o nome exato de um único agente.": {
+    en: "Enter the exact name of a single agent.",
+    es: "Indica el nombre exacto de un solo agente.",
+  },
+  "Preserve as etapas de desfecho, as vinculadas a agentes e ao menos uma etapa aberta.": {
+    en: "Keep closing stages, stages linked to agents and at least one open stage.",
+    es: "Conserva las etapas de cierre, las vinculadas a agentes y al menos una etapa abierta.",
+  },
+  "Informe a versão exata do rascunho atual ou uma versão anterior já publicada para restaurar.": {
+    en: "Specify the current draft version or a previously published version to restore.",
+    es: "Indica la versión exacta del borrador actual o una versión anterior publicada para restaurar.",
+  },
+  "Não consegui conferir a publicação. Verifique o histórico de versões do agente antes de repetir.":
+    {
+      en: "I could not verify publication. Check the agent’s version history before retrying.",
+      es: "No pude verificar la publicación. Revisa el historial de versiones del agente antes de volver a intentarlo.",
+    },
+  "Para alterar telefone ou e-mail, use um único contato pelo nome exato. Em caso de homônimos, altere o e-mail pela ficha.":
+    {
+      en: "Use one exact contact name to change phone or email. For duplicate names, edit email on the contact record.",
+      es: "Usa un único nombre exacto para cambiar el teléfono o correo. Si hay homónimos, cambia el correo desde la ficha.",
+    },
+  "Informe o contato e confira a permissão de leitura da ficha.": {
+    en: "Specify the contact and check permission to view the record.",
+    es: "Indica el contacto y verifica el permiso de lectura de la ficha.",
+  },
+  "Confira se a credencial da versão está ativa e validada em IA › Provedores.": {
+    en: "Check that the version’s credential is active and validated in AI › Providers.",
+    es: "Comprueba que la credencial de la versión esté activa y validada en IA › Proveedores.",
+  },
+  "Confira a conexão do canal da versão antes de publicar.": {
+    en: "Check the version’s channel connection before publishing.",
+    es: "Comprueba la conexión del canal de la versión antes de publicar.",
+  },
+  "O modelo da versão não está disponível. Confira IA › Provedores.": {
+    en: "The model is unavailable. Check AI › Providers.",
+    es: "El modelo no está disponible. Revisa IA › Proveedores.",
+  },
+  "Confira as ferramentas da versão no editor do agente.": {
+    en: "Check the version’s tools in the agent editor.",
+    es: "Revisa las herramientas de la versión en el editor del agente.",
+  },
   "Pré-requisito incluído": { en: "Prerequisite added", es: "Requisito previo agregado" },
   "Confirmar esta parte": { es: "Confirmar esta parte", en: "Confirm this part" },
   "Parte conferida.": { es: "Parte verificada.", en: "Part verified." },

@@ -9,6 +9,7 @@ import { passoAmigo, passoClinico } from "./clinica-schema";
 import { passoDeSetor } from "./gestao-da-empresa-schema";
 import { passoDocumento, passoDiagnostico } from "./oportunidade-schema";
 import { passoEditarTarefa } from "./tarefas-da-equipe-schema";
+import { passoEtapa, passoVersao } from "./mudancas-schema";
 import { passoResponsavelDoNegocio } from "./responsavel-do-negocio-schema";
 import { passoAgenda, passoResponsavel } from "./agenda-do-operador-schema";
 import { passoDesfecho } from "./desfecho-schema";
@@ -48,6 +49,7 @@ export const grupoPorCadastro = z.strictObject({
 const grupo = z.discriminatedUnion("por", [grupoPorNomes, grupoPorEtiqueta, grupoPorCadastro]);
 export const corrigirTratamento = z.strictObject({
   tipo: z.literal("tratamento"),
+  campo: z.enum(["display_name", "phone_number", "email"]).optional(),
   depois: z.string().trim().min(1).max(200),
 });
 export const passosComerciais = [
@@ -337,6 +339,8 @@ export const passo = z.discriminatedUnion("tipo", [
   passoResponsavel,
   passoAgenda,
   passoDesfecho,
+  passoEtapa,
+  passoVersao,
   passoResponsavelDoNegocio,
   passoDocumento,
   passoDiagnostico,
@@ -383,6 +387,7 @@ export const passo = z.discriminatedUnion("tipo", [
     tipo: z.literal("tratamento"),
     contato: pessoa,
     antes: z.string().nullable(),
+    campo: corrigirTratamento.shape.campo,
     depois: corrigirTratamento.shape.depois,
   }),
   z.strictObject({

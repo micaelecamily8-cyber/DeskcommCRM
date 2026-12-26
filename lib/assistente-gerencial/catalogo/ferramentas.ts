@@ -1,7 +1,13 @@
 import { consultaModulo, consultarModulo, tituloDaConsulta } from "./modulos-do-operador";
 import type { ReferenciasExternas } from "./fonte-do-operador";
 import { Impedimento } from "../preparar-plano";
-import { consultaDeTratamento, consultarTratamento } from "./tratamento-do-contato";
+import { pedidoEtapa, pedidoVersao } from "./mudancas-schema";
+import { proporMudanca } from "./mudancas";
+import {
+  consultaDeTratamento,
+  consultarTratamento,
+  validarCorrecao,
+} from "./tratamento-do-contato";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { tool } from "@/lib/agent-engine/edge/llm/run-model-call";
@@ -199,7 +205,7 @@ export function ferramentasDaConta({
     }),
     consultar_agenda_e_canais: tool({
       description:
-        "Com agenda_contato lista os compromissos da pessoa por até sete dias. Com agenda_profissional consulta as vagas do tipo pelo nome e pelo responsável solicitado. Consulta o compromisso pelo título e início atual opcional, o tipo de agendamento com seu responsável padrão, a grade livre em até sete dias, a conexão de calendário da própria conta, a conexão de canal por nome ou as últimas chamadas SIP. Releia após autorização pessoal.",
+        "Com agenda_contato lista os compromissos da pessoa por até sete dias. Com agenda_profissional consulta as vagas do tipo pelo nome e pelo responsável solicitado. Consulta o compromisso pelo título e início atual opcional, o tipo de agendamento com seu responsável padrão, a grade livre em até sete dias, a conexão de calendário da própria conta, a conexão de canal por nome ou as últimas chamadas SIP. Releia após autorização pessoal. Se a pessoa pediu para mudar a data ou hora de um compromisso existente, use revisar_compromisso com a ação remarcar. Não pare na consulta da vaga.",
       inputSchema: z.strictObject({ pedido: leituraAgenda }),
       execute: async ({ pedido }) => {
         try {
@@ -509,7 +515,7 @@ export function ferramentasDaConta({
     }),
     consultar_comercial: tool({
       description:
-        "Consulta registros comerciais visíveis. Nome exato ou null para amostra. Em uma campanha identificada lê os recibos registrados.",
+        "Consulta registros comerciais visíveis. Para achar um negócio aberto pelo nome da pessoa use area negocios_do_contato. negocios busca pelo título do cartão. Nome exato ou null para amostra. Em uma campanha identificada lê os recibos registrados.",
       inputSchema: pedidoConsultaComercial,
       execute: async (pedido) => {
         let resultado;
@@ -781,14 +787,50 @@ export function ferramentasDaConta({
               }
             },
           }),
+          revisar_etapa_do_funil: tool({
+            description:
+              "Acrescente ao final, renomeie ou arquive uma etapa aberta vazia de funil existente. Consulte o funil e use nomes exatos. Não move negócios.",
+            inputSchema: pedidoEtapa,
+            execute: async (pedido) => {
+              const ordem = ++pedidosDePlano;
+              try {
+                const plano = await proporMudanca(await contextoDoRascunho(), pedido);
+                ajustesAvulsos.set(ordem, plano);
+                fontes.add("operacoes_da_conta");
+                return { estado: "aguardando_confirmacao" };
+              } catch (e) {
+                if (!(e instanceof Impedimento)) throw e;
+                pedir(e.message);
+                return { estado: "precisa_de_revisao" };
+              }
+            },
+          }),
+          revisar_versao_do_agente: tool({
+            description:
+              "Apenas a pedido explícito. Requer administrador e confirmação individual. Use o nome e o número da versão indicados pela pessoa. Publica o rascunho vigente ou restaura e publica uma cópia de versão anterior. Para testar, use preparar_agente.",
+            inputSchema: pedidoVersao,
+            execute: async (pedido) => {
+              const ordem = ++pedidosDePlano;
+              try {
+                const plano = await proporMudanca(await contextoDoRascunho(), pedido);
+                ajustesAvulsos.set(ordem, plano);
+                fontes.add("operacoes_da_conta");
+                return { estado: "aguardando_confirmacao" };
+              } catch (e) {
+                if (!(e instanceof Impedimento)) throw e;
+                pedir(e.message);
+                return { estado: "precisa_de_revisao" };
+              }
+            },
+          }),
           revisar_responsavel_do_negocio: tool({
             description:
-              "Prepara a atribuição a uma pessoa da equipe. Use os mesmos dados consultados neste turno, com a regra se for uma correção. Pergunte quem deve assumir se faltar o nome.",
+              "Atribui ou troca o vendedor em negócio aberto. Antes use consultar_rotina_do_negocio com o mesmo negócio, pessoa e regra. Para troca explicitamente solicitada informe em substituir o nome do vendedor atual consultado. Para negócio sem dono use substituir null. Use os mesmos dados consultados neste turno, com a regra se for uma correção. Pergunte quem deve assumir se faltar o nome.",
             inputSchema: pedidoResponsavelDoNegocio,
             execute: async (pedido) => {
               const ordem = ++pedidosDePlano;
               try {
-                const { responsavel, ...alvo } = pedido;
+                const { responsavel, substituir, ...alvo } = pedido;
                 const chave = JSON.stringify(alvoDoNegocio.parse(alvo));
                 const versao = negociosConsultados.get(chave);
                 if (!versao)
@@ -796,6 +838,7 @@ export function ferramentasDaConta({
                 const proposta = await proporResponsavelDoNegocio(await contextoDoRascunho(), {
                   ...alvo,
                   responsavel,
+                  substituir,
                 });
                 const passo = proposta.dados.passos[0];
                 if (
@@ -808,6 +851,7 @@ export function ferramentasDaConta({
                 return { estado: "aguardando_confirmacao" };
               } catch (e) {
                 if (!(e instanceof Impedimento)) throw e;
+                pedir(e.message);
                 return registrarImpedimento(
                   "revisao_indisponivel",
                   e.message,
@@ -847,7 +891,7 @@ export function ferramentasDaConta({
           }),
           revisar_compromisso: tool({
             description:
-              "Para reservar use propor_plano. Prepara confirmação, presença, falta, remarcação ou cancelamento para revisão. Identifique o compromisso pelo título e, em caso de homônimos, pelo início atual. Use instantes com fuso. Um cancelamento exige o motivo informado pela pessoa.",
+              "Para mudar um compromisso existente use esta ferramenta. Com a ação remarcar, preencha novo_inicio com o horário pedido. A ferramenta já verifica disponibilidade e duração. Também prepara confirmação, presença, falta ou cancelamento para revisão. Use propor_plano só para uma reserva nova. Identifique o compromisso pelo título e, em caso de homônimos, pelo início atual. Use instantes com fuso. Um cancelamento exige o motivo informado pela pessoa.",
             inputSchema: z.strictObject({ pedido: pedidoAgenda }),
             execute: async ({ pedido }) => {
               const ordem = ++pedidosDePlano;
@@ -903,11 +947,15 @@ export function ferramentasDaConta({
           }),
           preparar_objetivo: tool({
             description:
-              "Prepara cadastros, alterações comerciais, tarefas, materiais, memória, vínculos de IA, roteadores, repasses e campanhas. Consulte primeiro os registros e produtos. Para homônimos use cadastro com nome e email. Em pessoas, se_ausente=cadastrar só com pedido explícito. Use null para blocos não solicitados. Criação de agente, fluxo ou regra usa preparar_implantacao. Não grava.",
+              "Prepara cadastros, alterações comerciais, tarefas, materiais, memória, vínculos de IA, roteadores, repasses e campanhas. Consulte primeiro os registros e produtos. Para mover um negócio use comercial por nomes do contato e passo mover_negocio, com funil e etapa de destino. O servidor confere se há só um negócio aberto da pessoa no funil, sem exigir título. Para corrigir telefone, e-mail ou nome de preferência use comercial.publico por nomes com uma única pessoa e passos com tipo tratamento, campo phone_number, email ou display_name e depois igual ao valor informado na mensagem, com telefone internacional. Para homônimos use cadastro com nome e email. Em pessoas, se_ausente=cadastrar só com pedido explícito. Use null para blocos não solicitados. Criação de agente, fluxo ou regra usa preparar_implantacao. Não grava.",
             inputSchema: pedidoComposto,
             execute: async (pedido) => {
               pedidosDePlano++;
               try {
+                for (const op of pedido.comercial?.passos ?? []) {
+                  if (op.tipo === "tratamento")
+                    validarCorrecao(op.campo, op.depois, ultimaMensagem);
+                }
                 if (pedido.atendimentos?.some((p) => !conversasDaConsulta.has(p.conversa))) {
                   throw new Impedimento(
                     "Consulte a conversa que será encaminhada antes de preparar a revisão.",

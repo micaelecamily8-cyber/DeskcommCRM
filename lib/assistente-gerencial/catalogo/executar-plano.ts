@@ -56,6 +56,8 @@ import {
   revisarAtendimento,
 } from "./repasse-do-operador";
 import { conferirSetor, executarSetor, revisarSetor } from "./setor-do-operador";
+import { conferirEtapa, gravarEtapa, revisarEtapa } from "./etapa-do-funil";
+import { conferirVersao, gravarVersao, revisarVersao } from "./versao-do-agente";
 import { conferirTratamento, gravarTratamento } from "./tratamento-do-contato";
 import { NextRequest } from "next/server";
 import { z } from "zod";
@@ -183,6 +185,11 @@ async function verificar(
   if (p.tipo === "compromisso") {
     exigir(id === p.id);
     return conferirAgenda(c, p);
+  }
+  if (p.tipo === "etapa_do_funil" || p.tipo === "versao_do_agente") {
+    const r = p.tipo === "etapa_do_funil" ? await conferirEtapa(c, p) : await conferirVersao(c, p);
+    exigir(id === p.operacao || id === r.id);
+    return r;
   }
   if (p.tipo === "responsavel_do_negocio") {
     exigir(id === p.id);
@@ -390,6 +397,14 @@ async function executar(
     if (confirmado) await gravarResponsavel(c, p, () => antesDoEfeito(c, d));
     return p.id;
   }
+  if (p.tipo === "etapa_do_funil" || p.tipo === "versao_do_agente") {
+    if (confirmado) {
+      const antes = () => antesDoEfeito(c, d);
+      if (p.tipo === "etapa_do_funil") await gravarEtapa(c, p, antes);
+      else await gravarVersao(c, p, antes);
+    }
+    return p.operacao;
+  }
   if (p.tipo === "responsavel_do_negocio") {
     if (confirmado) await atribuirResponsavel(c, p, () => antesDoEfeito(c, d));
     return p.id;
@@ -564,7 +579,10 @@ async function conferirProgresso(c: ContextoPlano, d: DadosDoPlano, efeito?: Pas
     if (tocado) {
       const revisado = contatos.get(tocado.id);
       // Uma ficha selecionada por etiqueta pode usar o nome de preferência como rótulo.
-      const rotuloRevisado = efeito?.tipo === "tratamento" && tocado.nome === efeito.depois;
+      const rotuloRevisado =
+        efeito?.tipo === "tratamento" &&
+        (!efeito.campo || efeito.campo === "display_name") &&
+        tocado.nome === efeito.depois;
       exigir(revisado && (revisado.nome === tocado.nome || rotuloRevisado));
       contatos.set(tocado.id, tocado);
       passos = passos.map((p) =>
@@ -672,6 +690,10 @@ export async function revisarPendentes(
       if (!(incerto && i === 0)) await revisarDiagnostico(c, p);
     } else if (p.tipo === "editar_tarefa") {
       if (!(incerto && i === 0)) await revisarEdicao(c, p);
+    } else if (p.tipo === "etapa_do_funil") {
+      if (!(incerto && i === 0)) await revisarEtapa(c, p);
+    } else if (p.tipo === "versao_do_agente") {
+      if (!(incerto && i === 0)) await revisarVersao(c, p);
     } else if (p.tipo === "responsavel_do_negocio") {
       if (!(incerto && i === 0)) await revisarResponsavelDoNegocio(c, p);
     } else if (p.tipo === "desfecho") {

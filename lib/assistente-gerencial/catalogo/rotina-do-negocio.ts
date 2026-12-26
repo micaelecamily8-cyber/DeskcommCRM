@@ -1,4 +1,5 @@
 import "server-only";
+import { membrosDaEquipe } from "./fila-do-operador";
 import { relogio } from "../horario";
 import type { z } from "zod";
 import { acesso, Impedimento, termo, unico, type ContextoPlano } from "./preparar-plano";
@@ -52,7 +53,13 @@ export async function examinarNegocio(
   };
   const href = "/app/leads/" + x.id;
   opcoes?.referencia({ nome: x.title, href });
-  if (!alvo.regra) return { x, diagnostico: null, leitura: atual };
+  if (!alvo.regra) {
+    const dono =
+      opcoes && x.owner_user_id
+        ? (await membrosDaEquipe(c)).find((m) => m.user_id === x.owner_user_id)?.full_name
+        : null;
+    return { x, diagnostico: null, leitura: dono ? { ...atual, vendedor_atual: dono } : atual };
+  }
   const leitor = await acesso(c, "automation_rules");
   const { data } = await c.db
     .from("automation_rules")

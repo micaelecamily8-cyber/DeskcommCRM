@@ -45,6 +45,9 @@ it("revalida acesso à tela de contatos para o passo de ficha da revisão", asyn
 it("oferece apenas as operações das telas visíveis e do papel resolvido no servidor", async () => {
   expect((await catalogoDoOperador(c)).map((o) => o.id)).toEqual([
     "tarefa",
+    "testar_agente",
+    "publicar_agente",
+    "reverter_agente",
     "apagar_tarefa",
     "editar_tarefa",
     "agente",

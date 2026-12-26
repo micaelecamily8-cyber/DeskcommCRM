@@ -543,21 +543,25 @@ export function RevisaoDoPlano({
                   : proximo.tipo === "catalogo"
                     ? anexando
                       ? t("Guardar arquivo sem enviar")
-                      : proximo.acao.tipo === "publicacao"
-                        ? t("Confirmar publicação")
-                        : proximo.acao.tipo === "vinculo_da_regra"
-                          ? t("Confirmar vínculo")
-                          : proximo.acao.tipo === "etiqueta_da_regra"
-                            ? t("Confirmar troca de etiqueta")
-                            : proximo.acao.tipo === "retomada"
-                              ? t("Confirmar retomada")
-                              : proximo.acao.tipo === "agente"
-                                ? proximo.acao.operacao.tipo === "teste"
-                                  ? t("Testar rascunho")
-                                  : t("Salvar instrução no rascunho")
-                                : proximo.acao.tipo === "regra"
-                                  ? t("Confirmar ativação")
-                                  : t("Confirmar este passo")
+                      : proximo.acao.tipo === "versao_do_agente"
+                        ? proximo.acao.pedido.acao === "publicar_agente"
+                          ? t("Confirmar publicação")
+                          : t("Restaurar e publicar")
+                        : proximo.acao.tipo === "publicacao"
+                          ? t("Confirmar publicação")
+                          : proximo.acao.tipo === "vinculo_da_regra"
+                            ? t("Confirmar vínculo")
+                            : proximo.acao.tipo === "etiqueta_da_regra"
+                              ? t("Confirmar troca de etiqueta")
+                              : proximo.acao.tipo === "retomada"
+                                ? t("Confirmar retomada")
+                                : proximo.acao.tipo === "agente"
+                                  ? proximo.acao.operacao.tipo === "teste"
+                                    ? t("Testar rascunho")
+                                    : t("Salvar instrução no rascunho")
+                                  : proximo.acao.tipo === "regra"
+                                    ? t("Confirmar ativação")
+                                    : t("Confirmar este passo")
                     : proximo.tipo === "corrigir_vendedor"
                       ? t("Confirmar vendedor")
                       : proximo.tipo === "tarefa" && proximo.reposicao

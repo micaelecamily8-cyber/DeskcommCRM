@@ -250,7 +250,12 @@ export async function proporPlano(
           if (!contato.versao)
             throw new Impedimento("Cadastre a pessoa antes de alterar o nome de preferência.");
           passos.push(
-            await prepararTratamento(c, { ...contato, versao: contato.versao }, op.depois),
+            await prepararTratamento(
+              c,
+              { ...contato, versao: contato.versao },
+              op.depois,
+              op.campo,
+            ),
           );
         } else if (op.tipo === "tarefa") {
           await acesso(c, "crm_tasks");

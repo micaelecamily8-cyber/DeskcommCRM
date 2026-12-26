@@ -2,6 +2,54 @@ import { operacoes as porContato } from "../operacoes-revisaveis";
 export const operacoes = [
   ...porContato,
   {
+    id: "testar_agente",
+    nome: "Simular atendimento com o rascunho do agente sem enviar",
+    mcp: "crm_test_ai_agent_version",
+    papel: "admin",
+    tela: "/app/ai/agents",
+    rota: null,
+  },
+  {
+    id: "criar_etapa",
+    nome: "Acrescentar etapa a um funil existente",
+    mcp: "crm_create_stage",
+    papel: "manager",
+    tela: "/app/kanban",
+    rota: null,
+  },
+  {
+    id: "renomear_etapa",
+    nome: "Renomear etapa de um funil",
+    mcp: "crm_update_stage",
+    papel: "manager",
+    tela: "/app/kanban",
+    rota: null,
+  },
+  {
+    id: "arquivar_etapa",
+    nome: "Arquivar etapa vazia de funil",
+    mcp: "crm_archive_stage",
+    papel: "manager",
+    tela: "/app/kanban",
+    rota: null,
+  },
+  {
+    id: "publicar_agente",
+    nome: "Publicar versão do agente",
+    mcp: "crm_publish_ai_agent_version",
+    papel: "admin",
+    tela: "/app/ai/agents",
+    rota: null,
+  },
+  {
+    id: "reverter_agente",
+    nome: "Restaurar e publicar versão anterior do agente",
+    mcp: "crm_rollback_ai_agent",
+    papel: "admin",
+    tela: "/app/ai/agents",
+    rota: null,
+  },
+  {
     id: "ficha",
     nome: "Conferir ou cadastrar contatos sem abrir conversa nem enviar mensagem",
     tela: "/app/contacts",
@@ -415,7 +463,7 @@ export const operacoes = [
   },
   {
     id: "tratamento",
-    nome: "Corrigir como o contato prefere ser chamado",
+    nome: "Corrigir telefone, e-mail ou nome de preferência do contato",
     tela: "/app/contacts",
     papel: "manager",
     mcp: "crm_update_contact",
@@ -448,7 +496,7 @@ export const operacoes = [
   },
   {
     id: "responsavel_do_negocio",
-    nome: "Atribuir um responsável a um negócio aberto sem dono",
+    nome: "Atribuir ou trocar o vendedor de um negócio aberto",
     tela: "/app/kanban",
     papel: "manager",
     mcp: "crm_update_lead",
@@ -492,6 +540,12 @@ export type Operacao = (typeof operacoes)[number]["id"];
 
 // A IA recebe o nome da ferramenta de preparação junto de cada operação visível.
 export const preparacao = {
+  testar_agente: "preparar_agente",
+  criar_etapa: "revisar_etapa_do_funil",
+  renomear_etapa: "revisar_etapa_do_funil",
+  arquivar_etapa: "revisar_etapa_do_funil",
+  publicar_agente: "revisar_versao_do_agente",
+  reverter_agente: "revisar_versao_do_agente",
   tarefa: "propor_plano",
   negocio: "propor_plano",
   nota_interna: "propor_plano",

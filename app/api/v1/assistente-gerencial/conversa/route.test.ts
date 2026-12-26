@@ -431,7 +431,15 @@ it("propõe a implantação inteira pela conversa e não devolve o plano ao mode
 it("oferece ao modelo uma ferramenta de preparação para cada operação recuperada, sem gravar", async () => {
   const { operacoes, preparacao } =
     await import("@/lib/assistente-gerencial/catalogo/operacoes-revisaveis");
-  expect(new Set(operacoes.map((o) => o.id)).size).toBe(62);
+  expect(new Set(operacoes.map((o) => o.id)).size).toBe(68);
+  expect(preparacao).toMatchObject({
+    criar_etapa: "revisar_etapa_do_funil",
+    renomear_etapa: "revisar_etapa_do_funil",
+    arquivar_etapa: "revisar_etapa_do_funil",
+    testar_agente: "preparar_agente",
+    publicar_agente: "revisar_versao_do_agente",
+    reverter_agente: "revisar_versao_do_agente",
+  });
   expect(operacoes.map((o) => o.id).sort()).toEqual(Object.keys(preparacao).sort());
   const ferramentas = new Set<string>([
     ...Object.values(preparacao),

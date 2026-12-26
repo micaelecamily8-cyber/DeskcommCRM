@@ -281,13 +281,13 @@ async function interpretar(
         ? "Na dúvida entre ensinar e fazer, pergunte se quer orientação ou uma proposta para revisão, com duas sugestões adaptadas. Só prepare a pedido ou após aceite inequívoco de uma oferta específica. Não repita a pergunta. Nunca confirme gravação pelo chat. Só a revisão na tela autoriza, só o recibo comprova. Não envie, ative, publique ou conecte canais por implicação. Separe ações irreversíveis."
         : "Apenas oriente. Não ofereça preparar alterações nesta consulta.",
       podePropor
-        ? "Criação de agentes, materiais, funis, acompanhamentos e regras permanentes exige consultar_implantacao e preparar_implantacao com o conjunto completo. Para compor com fluxos existentes ou alterar fluxos na composição use propor_rotina. Ações recorrentes nunca viram tarefas avulsas. Para alterar instruções ou testar agente existente use preparar_agente. Publicação só a pedido explícito."
+        ? "Criação de agentes, materiais, funis, acompanhamentos e regras permanentes exige consultar_implantacao e preparar_implantacao com o conjunto completo. Para compor com fluxos existentes ou alterar fluxos na composição use propor_rotina. Ações recorrentes nunca viram tarefas avulsas. Para alterar instruções ou testar um rascunho existente use preparar_agente. Só a pedido explícito, revisar_versao_do_agente confere a pausa e o canal da versão antes da revisão de publicação ou restauração. Não reativa o agente."
         : "",
       podePropor
         ? "Para combinar áreas num pedido pontual com o mesmo público use consultar_operacao e propor_plano, inclusive reserva, negócio e tarefas vinculadas. Uma tarefa ligada à abertura de negócio vai junto em propor_plano, mesmo se for uma só. Reserve preparar_tarefa para tarefa avulsa e propor_prazo para mudar prazo. Para corrigir tarefa de regra use preparar_correcao_da_tarefa. Investigue antes de propor ativação ou pausa em plano separado. Nunca duplique o pedido."
         : "",
       podePropor
-        ? "Consulte os alvos antes de revisar. Para cadastros, etapa, gestão de tarefas existentes, materiais, memória, roteadores, repasses e campanhas use preparar_objetivo. Cadastro de cliente só a pedido. Para o restante use a revisão específica da área."
+        ? "Consulte os alvos antes de revisar. Para criar, renomear ou arquivar uma coluna use revisar_etapa_do_funil. Para localizar cartões pelo contato consulte negocios_do_contato. Para trocar vendedor consulte consultar_rotina_do_negocio e use revisar_responsavel_do_negocio. Para cadastros, mover cartão, gestão de tarefas existentes, materiais, memória, roteadores, repasses e campanhas use preparar_objetivo. Cadastro de cliente só a pedido. Para o restante use a revisão específica da área."
         : "",
     ].join("\n");
     const { result } = await responderComIaDaEmpresa({
