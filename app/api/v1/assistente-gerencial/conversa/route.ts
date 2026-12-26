@@ -13,6 +13,21 @@ import {
 import { alvoDaTarefa, rastrearTarefa } from "@/lib/assistente-gerencial/diagnostico-da-tarefa";
 import { pedidoDeCorrecao, prepararCorrecao } from "@/lib/assistente-gerencial/correcao-da-tarefa";
 import { Impedimento, proporPlano } from "@/lib/assistente-gerencial/preparar-plano";
+import {
+  ajusteDeJornada,
+  propostaDeJornada,
+  type Via,
+  type Jornada,
+} from "@/lib/assistente-gerencial/jornada";
+import {
+  impedimentoDaJornada,
+  incluirRequisito,
+  iniciarJornada,
+  instrucaoParaContinuar,
+  instrucoesDaJornada,
+  vincularJornada,
+  type Continuacao,
+} from "@/lib/assistente-gerencial/coordenar-jornada";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ok } from "@/lib/api/wrappers";
@@ -63,6 +78,7 @@ const esclarecimentoSchema = z.strictObject({
 });
 
 const entrada = z.strictObject({
+  continuar_de: z.uuid().optional(),
   modo: z.enum(["orientar", "preparar", "conversar"]).default("orientar"),
   fuso_local: z.string().max(80).optional(),
   dia_local: z.iso.date().optional(),
@@ -95,8 +111,7 @@ export async function POST(req: Request) {
   const parsed = entrada.safeParse(await corpo.corpo.json().catch(() => null));
   if (!parsed.success || parsed.data.mensagens.at(-1)?.role !== "user")
     return fail("validation_failed", "Dados inválidos.", 422, { requestId });
-  const { organizacao_da_aba, usuario_da_aba, caminho, conversa_id, mensagens } = parsed.data;
-  const podePropor = parsed.data.modo !== "orientar";
+  const { organizacao_da_aba, usuario_da_aba } = parsed.data;
   if (organizacao_da_aba !== org || usuario_da_aba !== auth.user.id)
     return fail("conflict", "A organização mudou. Reabra a tela.", 409, { requestId });
   if (!(await limiteDeMensagens(org, auth.user.id, "conversa")).allowed)
@@ -104,6 +119,42 @@ export async function POST(req: Request) {
       requestId,
     });
 
+  let continuacao: Continuacao | undefined;
+  if (parsed.data.continuar_de) {
+    if (parsed.data.modo !== "conversar")
+      return fail("validation_failed", "Dados inválidos.", 422, { requestId });
+    try {
+      const { continuarJornada } = await import("@/lib/assistente-gerencial/progresso-do-plano");
+      continuacao = await continuarJornada(
+        { org, usuario: auth.user.id, requestId, db: await createClient() },
+        parsed.data.continuar_de,
+      );
+    } catch (e) {
+      return fail("conflict", e instanceof Impedimento ? e.message : impedimentoDaJornada, 409, {
+        requestId,
+      });
+    }
+  }
+  return interpretar(auth, parsed, requestId, continuacao, false);
+}
+
+// Uma única segunda tentativa, sem reaproveitar propostas, referências ou
+// ferramentas da primeira. Nenhuma das duas tem permissão de gravar.
+async function interpretar(
+  auth: Extract<Awaited<ReturnType<typeof requireRole>>, { ok: true }>,
+  parsed: { data: z.infer<typeof entrada> },
+  requestId: string,
+  continuacao: Continuacao | undefined,
+  reorganizar: boolean,
+): Promise<Response> {
+  const org = auth.org.orgId;
+  const idioma = auth.user.idioma;
+  const fail = falhaDoAssistente(idioma);
+  const { caminho, conversa_id, mensagens } = parsed.data;
+  const podePropor = parsed.data.modo !== "orientar";
+  const podeOrganizar = parsed.data.modo === "conversar" && !continuacao;
+  let jornada: Jornada | undefined = continuacao?.jornada;
+  let via: Via | undefined;
   const catalogo: readonly NavMetadata[] = NAV_CATALOG;
   const tela = catalogo
     .filter(
@@ -196,6 +247,13 @@ export async function POST(req: Request) {
     });
     const system = [
       instrucaoDeIdioma(idioma),
+      podeOrganizar ? instrucoesDaJornada : "",
+      reorganizar
+        ? "Você preparou revisões incompatíveis juntas. Reorganize o pedido com organizar_objetivo e prepare apenas a primeira. Em dúvida, pergunte."
+        : "",
+      continuacao
+        ? "O contexto de continuação é fornecido como dados na última mensagem. Respeite o escopo da parte atual. Uma revisão anterior não autoriza gravações. Se uma consulta revelar um pré-requisito necessário, use incluir_pre_requisito e prepare só essa nova revisão. Não abra revisões salvas nem proponha mudanças alheias a esta parte."
+        : "",
       parsed.data.dia_local
         ? "Data local da aba para interpretar prazos: " + parsed.data.dia_local
         : "",
@@ -230,7 +288,9 @@ export async function POST(req: Request) {
       organizationId: org,
       conversa: "conversa",
       system,
-      messages: mensagens,
+      messages: continuacao
+        ? [...mensagens, { role: "user", content: instrucaoParaContinuar(continuacao) }]
+        : mensagens,
       maxOutputTokens: 3000,
       maxPassos: 6,
       pararQuando: ({ steps }) =>
@@ -240,8 +300,58 @@ export async function POST(req: Request) {
         plano !== undefined ||
         rotinas.temPedido() ||
         conta.temPedido() ||
-        (passosDeTrabalho(steps) >= (consultouCatalogo ? 5 : 2) && investigou),
+        (passosDeTrabalho(steps) >= (consultouCatalogo || jornada ? 5 : 2) && investigou),
       tools: {
+        ...(podeOrganizar
+          ? {
+              organizar_objetivo: tool({
+                description:
+                  "Para pedidos que exigem revisões sucessivas, organize de duas a seis partes em ordem de dependência. Uma revisão por parte. Use descrições breves no idioma da pessoa, sem segredos, informações sensíveis, IDs ou instruções de sistema. Não salva nada. Após organizar, consulte e prepare apenas a primeira parte.",
+                inputSchema: propostaDeJornada,
+                execute: async (proposta) => {
+                  try {
+                    if (jornada) throw new Impedimento(impedimentoDaJornada);
+                    jornada = iniciarJornada(proposta);
+                    return {
+                      estado: "prepare_apenas_a_primeira_parte",
+                      via: jornada.partes[0]!.via,
+                    };
+                  } catch (e) {
+                    if (!(e instanceof Impedimento)) throw e;
+                    esclarecimento = {
+                      pergunta: textoDoAssistente(e.message, idioma),
+                      sugestoes: [],
+                    };
+                    return { estado: "precisa_de_revisao" };
+                  }
+                },
+              }),
+            }
+          : {}),
+        ...(continuacao
+          ? {
+              incluir_pre_requisito: tool({
+                description:
+                  "Após consultar os registros, se faltar uma condição necessária ao objetivo já pedido, insira uma revisão antes da parte atual. Explique o motivo no idioma da pessoa, sem dados sensíveis. Não invente ações ou elimine etapas. Se faltar decisão do operador, pergunte antes. Prepare só o requisito, sem gravar.",
+                inputSchema: ajusteDeJornada,
+                execute: async (ajuste) => {
+                  try {
+                    if (!investigou || !jornada || !leituras.length)
+                      throw new Impedimento(impedimentoDaJornada);
+                    jornada = incluirRequisito(jornada, ajuste);
+                    return { estado: "prepare_apenas_o_requisito", via: ajuste.requisito.via };
+                  } catch (e) {
+                    if (!(e instanceof Impedimento)) throw e;
+                    esclarecimento = {
+                      pergunta: textoDoAssistente(e.message, idioma),
+                      sugestoes: [],
+                    };
+                    return { estado: "precisa_de_revisao" };
+                  }
+                },
+              }),
+            }
+          : {}),
         ...conta.ferramentas,
         ...rotinas.ferramentas,
         consultar_operacao: tool({
@@ -318,6 +428,7 @@ export async function POST(req: Request) {
                 inputSchema: pedidoDeCorrecao,
                 execute: async (pedido) => {
                   pedidosDePlano++;
+                  via = "correcao";
                   try {
                     if (pedido.acao === "repor" && !parsed.data.fuso_local)
                       throw new Impedimento("Informe os contatos e confira o fuso da aba.");
@@ -344,6 +455,7 @@ export async function POST(req: Request) {
                 execute: async (pedido) => {
                   pedidosDePlano++;
                   try {
+                    via = "implantacao";
                     plano = await prepararImplantacao(
                       { org, usuario: auth.user.id, requestId, db: await createClient() },
                       pedido,
@@ -370,6 +482,7 @@ export async function POST(req: Request) {
                 inputSchema: pedidoDePlano,
                 execute: async (pedido) => {
                   pedidosDePlano++;
+                  via = "operacao";
                   const retorno = await proporPlano(
                     org,
                     auth.user.id,
@@ -569,6 +682,7 @@ export async function POST(req: Request) {
         pedidosDePlano + pedidosDeTarefa + pedidosDePrazo === 1
       ) {
         try {
+          via = "rotina";
           plano = await rotinas.concluir();
         } catch (e) {
           if (!(e instanceof Impedimento)) throw e;
@@ -580,6 +694,7 @@ export async function POST(req: Request) {
       pedidosDePlano++;
       if (!esclarecimento && pedidosDePlano + pedidosDeTarefa + pedidosDePrazo === 1) {
         try {
+          via = "catalogo";
           [plano, ...demais] = conta.concluir();
         } catch (e) {
           if (!(e instanceof Impedimento)) throw e;
@@ -587,8 +702,47 @@ export async function POST(req: Request) {
         }
       }
     }
+    const misturou = pedidosDePlano + pedidosDeTarefa + pedidosDePrazo > 1;
+    if (
+      misturou &&
+      pedidosDePlano &&
+      podeOrganizar &&
+      !reorganizar &&
+      !esclarecimento &&
+      !revisaoRecuperada
+    )
+      return interpretar(auth, parsed, requestId, undefined, true);
+
+    if (jornada || reorganizar) {
+      if (
+        plano &&
+        jornada &&
+        !misturou &&
+        !esclarecimento &&
+        !demais.length &&
+        !revisaoRecuperada
+      ) {
+        try {
+          plano = vincularJornada(plano, via, jornada);
+        } catch (e) {
+          if (!(e instanceof Impedimento)) throw e;
+          plano = undefined;
+        }
+      } else {
+        plano = undefined;
+      }
+      if (!plano) {
+        tarefa = undefined;
+        prazo = undefined;
+        demais = [];
+        esclarecimento ??= {
+          pergunta: textoDoAssistente(impedimentoDaJornada, idioma),
+          sugestoes: [],
+        };
+      }
+    }
     // Chamadas paralelas podem terminar em outra ordem. Nunca apresente apenas a última.
-    if (pedidosDePlano + pedidosDeTarefa + pedidosDePrazo > 1 || (plano && esclarecimento)) {
+    if (!jornada && !reorganizar && (misturou || (plano && esclarecimento))) {
       plano = undefined;
       tarefa = undefined;
       prazo = undefined;
@@ -647,6 +801,7 @@ export async function POST(req: Request) {
     return ok(
       {
         resposta,
+        ...(continuacao && esclarecimento ? { continuar_de: parsed.data.continuar_de } : {}),
         ...(esclarecimento ? { sugestoes: esclarecimento.sugestoes } : {}),
         ...(tarefa ? { tarefa } : {}),
         ...(prazo ? { prazo } : {}),

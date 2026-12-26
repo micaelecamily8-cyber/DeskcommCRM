@@ -84,7 +84,8 @@ export async function POST(req: Request) {
       ...(documento && { arquivo: documento }),
     };
 
-    const persistir = !!plano.dados.catalogo || plano.dados.passos.length > 1;
+    const persistir =
+      !!plano.dados.jornada || !!plano.dados.catalogo || plano.dados.passos.length > 1;
     if (acao === "encerrar") {
       if (persistir) await cancelarPlano(c, plano.dados.id, plano);
       return ok({ encerrado: true }, { requestId });

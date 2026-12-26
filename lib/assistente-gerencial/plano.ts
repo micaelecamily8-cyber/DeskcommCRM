@@ -3,6 +3,7 @@ import {
   dadosDoPlano as dadosCatalogo,
   recibo as reciboCatalogo,
 } from "./catalogo/plano";
+import { jornadaSchema } from "./jornada";
 import { passoDeImplantacao } from "./implantacao-schema";
 import { z } from "zod";
 
@@ -164,6 +165,7 @@ export const dadosDoPlano = z.strictObject({
   vence: instante,
   fuso: z.string().max(80),
   publico: grupo.nullable(),
+  jornada: jornadaSchema.optional(),
   catalogo: dadosCatalogo.pick({ objetivo: true, publico: true }).optional(),
   dependencias: z
     .strictObject({ canal: z.boolean().nullable(), credencial: z.boolean().nullable() })

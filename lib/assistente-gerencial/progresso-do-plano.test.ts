@@ -3,8 +3,20 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, expect, it, vi } from "vitest";
 import { query, queryOne } from "@/lib/db";
 import { avancar, revisarPendentes } from "./executar-plano";
+import {
+  correspondeAoRecibo,
+  incluirRequisito,
+  iniciarJornada,
+  proximaParte,
+  vincularJornada,
+} from "./coordenar-jornada";
 import { assinarPlano } from "./assinatura-do-plano";
-import { avancarPersistido, cancelarPlano, retomarPlano } from "./progresso-do-plano";
+import {
+  continuarJornada,
+  avancarPersistido,
+  cancelarPlano,
+  retomarPlano,
+} from "./progresso-do-plano";
 import type { ContextoPlano } from "./preparar-plano";
 import type { Passo } from "./plano";
 
@@ -137,4 +149,84 @@ it("não deixa uma revisão pendente ao recusar o primeiro passo", async () => {
   await expect(avancarPersistido(c, plano(), true, "http://localhost")).rejects.toThrow("mudou");
   expect(query).not.toHaveBeenCalled();
   expect(avancar).not.toHaveBeenCalled();
+});
+
+function primeiraParte() {
+  const j = iniciarJornada({
+    objetivo: "Preparar atendimento e vendas",
+    partes: [
+      { via: "operacao", resultado: "Agendar a ligação" },
+      { via: "implantacao", resultado: "Criar a regra de entrada" },
+    ],
+  });
+  const p = plano();
+  const inicio = vincularJornada(assinarPlano({ ...p.dados, passos: [passo()] }), "operacao", j);
+  return assinarPlano({
+    ...inicio.dados,
+    conferidos: [{ id: randomUUID(), versao: new Date().toISOString() }],
+  });
+}
+it("só continua de um recibo assinado e relido, sem entregar o registro ao modelo", async () => {
+  const p = primeiraParte();
+  vi.mocked(queryOne).mockResolvedValueOnce({ plan: p, state: "done" }).mockResolvedValueOnce(null);
+  const proxima = await continuarJornada(c, p.dados.id);
+  expect(proxima.jornada).toMatchObject({ anterior: p.dados.id, indice: 1 });
+  expect(proxima.efeitos).toEqual([{ tipo: "tarefa", avisos: 0 }]);
+  expect(revisarPendentes).toHaveBeenCalledWith(c, p.dados, false);
+  expect(avancar).not.toHaveBeenCalled();
+  expect(query).not.toHaveBeenCalled();
+});
+it.each(["checking", "ready", "cancelled"])("não continua de uma parte em %s", async (state) => {
+  const p = primeiraParte();
+  vi.mocked(queryOne).mockResolvedValueOnce({ plan: p, state });
+  await expect(continuarJornada(c, p.dados.id)).rejects.toThrow();
+  expect(revisarPendentes).not.toHaveBeenCalled();
+});
+it("barra adulteração, outra empresa, outra pessoa e uma parte incompleta", async () => {
+  const p = primeiraParte();
+  for (const plan of [
+    { ...p, dados: { ...p.dados, jornada: { ...p.dados.jornada!, objetivo: "Outro pedido" } } },
+    assinarPlano({ ...p.dados, org: randomUUID() }),
+    assinarPlano({ ...p.dados, usuario: randomUUID() }),
+    assinarPlano({ ...p.dados, conferidos: [] }),
+  ]) {
+    vi.mocked(queryOne).mockResolvedValueOnce({ plan, state: "done" });
+    await expect(continuarJornada(c, p.dados.id)).rejects.toThrow();
+  }
+  expect(revisarPendentes).not.toHaveBeenCalled();
+});
+it("duas abas disputam a mesma continuação e a primeira gravação revalida a dependência", async () => {
+  const p = primeiraParte();
+  const { jornada } = proximaParte(p);
+  const uma = vincularJornada(plano(), "implantacao", jornada);
+  const outra = vincularJornada(plano(), "implantacao", jornada);
+  expect(uma.dados.id).toBe(outra.dados.id);
+  expect(() => vincularJornada(plano(), "operacao", jornada)).toThrow();
+  vi.mocked(queryOne).mockResolvedValueOnce({ plan: p, state: "done" }).mockResolvedValueOnce(null);
+  vi.mocked(revisarPendentes).mockRejectedValueOnce(Error("acesso revogado"));
+  await expect(avancarPersistido(c, uma, true, "http://localhost")).rejects.toThrow(
+    "acesso revogado",
+  );
+  vi.mocked(queryOne)
+    .mockResolvedValueOnce({ plan: p, state: "done" })
+    .mockResolvedValueOnce({ plan_id: uma.dados.id });
+  await expect(avancarPersistido(c, outra, true, "http://localhost")).rejects.toThrow();
+  expect(query).not.toHaveBeenCalled();
+  expect(avancar).not.toHaveBeenCalled();
+});
+
+it("insere o requisito antes da parte pendente e impede omitir ou alterar o restante", () => {
+  const { jornada } = proximaParte(primeiraParte());
+  const ajuste = {
+    motivo: "A equipe ainda não tem setor",
+    requisito: { via: "catalogo" as const, resultado: "Configurar o setor da equipe" },
+  };
+  const revista = incluirRequisito(jornada, ajuste);
+  expect(revista.partes).toEqual([jornada.partes[0], ajuste.requisito, jornada.partes[1]]);
+  expect(correspondeAoRecibo(jornada, revista)).toBe(true);
+  expect(correspondeAoRecibo(jornada, { ...revista, partes: revista.partes.slice(0, 2) })).toBe(
+    false,
+  );
+  expect(() => incluirRequisito(revista, ajuste)).toThrow();
+  expect(() => incluirRequisito(jornada, { ...ajuste, requisito: jornada.partes[1]! })).toThrow();
 });

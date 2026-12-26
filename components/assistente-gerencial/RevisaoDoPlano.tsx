@@ -11,7 +11,10 @@ import { ApiError } from "@/lib/api/types";
 import { apiClient } from "@/lib/api/client";
 import type { Plano, Passo } from "@/lib/assistente-gerencial/plano";
 
+import { temProxima } from "@/lib/assistente-gerencial/jornada";
+
 export type Revisao = {
+  automatico?: boolean;
   plano: Plano;
   incerto?: boolean;
   alterados?: number[];
@@ -186,6 +189,8 @@ export function RevisaoDoPlano({
   const { plano, incerto, encerrado, erro } = revisao;
   const { passos, conferidos, publico, vence, fuso } = plano.dados;
   const [ocupado, ocupar] = useState(false);
+  const [automatico, permitir] = useState(true);
+  const jornada = plano.dados.jornada;
   const [parando, pausar] = useState(false);
   const continuidade = useRef(false);
   const envio = useRef(false);
@@ -250,7 +255,10 @@ export function RevisaoDoPlano({
             t("Não consegui confirmar o resultado. Confira os registros antes de repetir."),
           );
         atual = data;
-        atualizar({ plano: atual });
+        atualizar({
+          plano: atual,
+          ...(jornada ? { automatico: automatico && (!todos || continuidade.current) } : {}),
+        });
       } while (continuidade.current && atual.dados.conferidos.length < passos.length);
     } catch (e) {
       const resposta = e instanceof ApiError && !e.semEnvelope ? e : null;
@@ -271,7 +279,7 @@ export function RevisaoDoPlano({
   }
   async function encerrar() {
     if (!ativa || envio.current || encerrado) return;
-    if (passos.length === 1 && !plano.dados.catalogo) {
+    if (!jornada && passos.length === 1 && !plano.dados.catalogo) {
       atualizar({ ...revisao, encerrado: true });
       return;
     }
@@ -310,10 +318,52 @@ export function RevisaoDoPlano({
       aria-label={t("Plano do assistente")}
       className="mt-2 min-w-0 rounded-xl border border-border p-2 text-sm break-words"
     >
+      {jornada && (
+        <div className="mb-2 space-y-2 border-b border-border pb-2">
+          <p className="font-medium">{jornada.objetivo}</p>
+          {jornada.ajuste && (
+            <p role="status">
+              <strong>{t("Pré-requisito incluído")}</strong> · {jornada.ajuste}
+            </p>
+          )}
+          <ol className="space-y-1">
+            {jornada.partes.map((parte, i) => {
+              const atual = i === jornada.indice;
+              const feita = i < jornada.indice || (atual && !proximo);
+              return (
+                <li
+                  key={i}
+                  aria-current={atual && proximo ? "step" : undefined}
+                  className={atual ? "font-medium" : "text-text-muted"}
+                >
+                  {i + 1}. {parte.resultado} ·{" "}
+                  {feita
+                    ? t("Revisão conferida")
+                    : atual && !encerrado
+                      ? t("Em revisão")
+                      : t("Pendente")}
+                </li>
+              );
+            })}
+          </ol>
+          {proximo && !encerrado && temProxima(jornada) && (
+            <label className="flex min-h-11 items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={automatico}
+                disabled={!ativa || ocupado}
+                onChange={(e) => permitir(e.target.checked)}
+              />
+              {t("Após conferir, pedir à IA a próxima parte. Cada parte exige nova confirmação.")}
+            </label>
+          )}
+        </div>
+      )}
       <p className="font-medium">
-        {t("Passos conferidos")} · {conferidos.length}/{passos.length}
+        {jornada ? t("Passos desta parte") : t("Passos conferidos")} · {conferidos.length}/
+        {passos.length}
       </p>
-      {passos.length > 1 && !encerrado && proximo && (
+      {(jornada || passos.length > 1) && !encerrado && proximo && (
         <p className="mt-1 text-xs text-text-muted">
           {t(
             "Ao confirmar o primeiro passo, você pode continuar em Revisões salvas por sete dias.",
@@ -506,7 +556,9 @@ export function RevisaoDoPlano({
                             : t("Confirmar pausa")
                           : conferidos.length
                             ? t("Confirmar restantes")
-                            : t("Confirmar plano")}
+                            : jornada
+                              ? t("Confirmar esta parte")
+                              : t("Confirmar plano")}
               </Button>
               {!incerto && !plano.dados.catalogo && passos.length - conferidos.length > 1 && (
                 <Button

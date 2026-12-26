@@ -1,4 +1,5 @@
 import "server-only";
+import { correspondeAoRecibo, idDaContinuacao, proximaParte } from "./coordenar-jornada";
 import { query, queryOne } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { assinarPlano, planoValido } from "./assinatura-do-plano";
@@ -32,8 +33,27 @@ async function ler(c: ContextoPlano, id: string) {
     throw new Impedimento(indisponivel);
   return r;
 }
+// A aba fornece somente o ID. O comprovante, o objetivo e a próxima parte
+// vêm da revisão assinada da sessão. Nunca renovar uma dependência incerta.
+export async function continuarJornada(c: ContextoPlano, anterior: string) {
+  const r = await ler(c, anterior);
+  if (r.state !== "done") throw new Impedimento(pendente);
+  const proxima = proximaParte(r.plan);
+  const filho = idDaContinuacao(c.org, c.usuario, anterior);
+  const iniciado = await queryOne(
+    `select plan_id from public.assistant_plan_progress where ${escopo}`,
+    [c.org, c.usuario, filho],
+  );
+  if (iniciado) throw new Impedimento(indisponivel);
+  await revisarPendentes(c, r.plan.dados, false);
+  return proxima;
+}
+
 async function iniciar(c: ContextoPlano, p: Plano) {
-  if (!planoValido(p, c.org, c.usuario) || (!p.dados.catalogo && p.dados.passos.length < 2))
+  if (
+    !planoValido(p, c.org, c.usuario) ||
+    (!p.dados.jornada && !p.dados.catalogo && p.dados.passos.length < 2)
+  )
     throw new Impedimento(indisponivel);
   if (p.dados.conferidos.length) return;
   await query(
@@ -95,7 +115,7 @@ export async function cancelarPlano(c: ContextoPlano, id: string, primeira?: Pla
     if (
       primeira.dados.id !== id ||
       !planoValido(primeira, c.org, c.usuario) ||
-      (!primeira.dados.catalogo && primeira.dados.passos.length < 2)
+      (!primeira.dados.jornada && !primeira.dados.catalogo && primeira.dados.passos.length < 2)
     )
       throw new Impedimento(indisponivel);
     // Antes do primeiro aceite, basta invalidar o ID para as outras abas.
@@ -134,11 +154,18 @@ export async function avancarPersistido(
   confirmar: boolean,
   origem: string,
 ) {
-  if (!planoValido(p, c.org, c.usuario) || (!p.dados.catalogo && p.dados.passos.length < 2))
+  if (
+    !planoValido(p, c.org, c.usuario) ||
+    (!p.dados.jornada && !p.dados.catalogo && p.dados.passos.length < 2)
+  )
     throw new Impedimento(indisponivel);
   // Uma primeira confirmação recusada não pode deixar uma revisão fantasma na lista.
   const primeira = confirmar && p.dados.conferidos.length === 0;
   if (primeira) {
+    if (p.dados.jornada?.anterior) {
+      const { jornada } = await continuarJornada(c, p.dados.jornada.anterior);
+      if (!correspondeAoRecibo(jornada, p.dados.jornada)) throw new Impedimento(indisponivel);
+    }
     await revisarPendentes(c, p.dados, false);
     await iniciar(c, p);
   }

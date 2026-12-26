@@ -1,4 +1,8 @@
 // @vitest-environment node
+import { continuarJornada } from "@/lib/assistente-gerencial/progresso-do-plano";
+import { assinarPlano } from "@/lib/assistente-gerencial/assinatura-do-plano";
+import type * as Preparacao from "@/lib/assistente-gerencial/preparar-plano";
+import { proporPlano } from "@/lib/assistente-gerencial/preparar-plano";
 import { prepararImplantacao } from "@/lib/assistente-gerencial/preparar-implantacao";
 import { beforeEach, expect, it, vi } from "vitest";
 import { consultarRevisoesDaConversa } from "@/lib/assistente-gerencial/revisoes-da-conversa";
@@ -12,6 +16,12 @@ import { rastrearAtendimento } from "@/lib/assistente-gerencial/atendimento";
 import { requireRole } from "@/lib/auth/require-role";
 import { responderComIaDaEmpresa } from "@/lib/assistente-gerencial/modelo";
 
+vi.mock("@/lib/env", () => ({ env: { AI_CRED_AES_KEY: Buffer.alloc(32, 3).toString("base64") } }));
+vi.mock("@/lib/assistente-gerencial/progresso-do-plano", () => ({ continuarJornada: vi.fn() }));
+vi.mock("@/lib/assistente-gerencial/preparar-plano", async (original) => ({
+  ...(await original<typeof Preparacao>()),
+  proporPlano: vi.fn(),
+}));
 vi.mock("@/lib/assistente-gerencial/preparar-implantacao", () => ({
   prepararImplantacao: vi.fn(),
 }));
@@ -452,3 +462,129 @@ it("oferece ao modelo uma ferramenta de preparação para cada operação recupe
   });
   expect((await pedir({ modo: "orientar" })).status).toBe(200);
 });
+
+const objetivo = {
+  objetivo: "Organizar a oficina",
+  partes: [
+    { resultado: "Montar o funil da oficina", via: "implantacao" },
+    { resultado: "Abrir o negócio de Lia", via: "operacao" },
+  ],
+} as const;
+const pedidoComposto = {
+  modo: "conversar",
+  mensagens: [{ role: "user", content: "Inclua a Lia na oficina, mas crie o funil antes." }],
+};
+const ferramentas = { toolCallId: "teste", messages: [], context: {} };
+const nomeFunil = { recurso: "funil", nome: "Oficina", etapas_abertas: ["Entrada", "Orçamento"] };
+function revisaoDeTeste() {
+  return assinarPlano({
+    id,
+    org,
+    usuario,
+    vence: new Date(Date.now() + 600000).toISOString(),
+    fuso: "UTC",
+    publico: null,
+    conferidos: [],
+    passos: [
+      {
+        tipo: "implantacao",
+        modo: "criar",
+        conteudo: { recurso: "funil", nome: "Oficina", etapas_abertas: ["Entrada", "Orçamento"] },
+        id,
+        anterior: null,
+        fluxo_id: null,
+        materiais: [],
+        destino: null,
+        etapas: [],
+      },
+    ],
+  });
+}
+it("reorganiza uma colisão entre áreas uma única vez e prepara só a primeira revisão", async () => {
+  const p = revisaoDeTeste();
+  vi.mocked(prepararImplantacao).mockResolvedValue(p);
+  vi.mocked(proporPlano).mockResolvedValue({ plano: p } as never);
+  let chamadas = 0;
+  vi.mocked(responderComIaDaEmpresa).mockImplementation(async ({ tools, system, messages }) => {
+    expect(messages).toEqual(pedidoComposto.mensagens);
+    if (++chamadas === 1) {
+      await tools!.propor_plano!.execute!({ publico: null, passos: [] }, ferramentas);
+    } else {
+      expect(system).toContain("Reorganize");
+      await tools!.organizar_objetivo!.execute!(objetivo, ferramentas);
+    }
+    await tools!.preparar_implantacao!.execute!({ recursos: [nomeFunil] }, ferramentas);
+    return { result: { text: "Tudo pronto" } } as never;
+  });
+  const { data } = await (await pedir(pedidoComposto)).json();
+  expect(chamadas).toBe(2);
+  expect(data.plano.dados.jornada).toEqual({ ...objetivo, indice: 0, anterior: null });
+  expect(data.plano.assinatura).not.toBe(p.assinatura);
+  expect(data.demais_revisoes).toBeUndefined();
+  expect(data.resposta).not.toContain("Tudo pronto");
+});
+it("uma dependência inválida impede chamar a IA e orientação não avança", async () => {
+  vi.mocked(continuarJornada).mockRejectedValueOnce(new Error("privado"));
+  const r = await pedir({ ...pedidoComposto, continuar_de: id });
+  expect(r.status).toBe(409);
+  expect(await r.text()).not.toContain("privado");
+  expect((await pedir({ continuar_de: id })).status).toBe(422);
+  expect(responderComIaDaEmpresa).not.toHaveBeenCalled();
+});
+it("preserva o objetivo ao pedir detalhes, sem expor o recibo nem trocar a parte", async () => {
+  vi.mocked(continuarJornada).mockResolvedValue({
+    jornada: { ...objetivo, indice: 1, anterior: id, partes: [...objetivo.partes] },
+    efeitos: [{ tipo: "funil", avisos: 0 }],
+  });
+  vi.mocked(responderComIaDaEmpresa).mockImplementationOnce(async ({ tools, messages }) => {
+    expect(tools?.organizar_objetivo).toBeUndefined();
+    expect(JSON.stringify(messages)).not.toContain(id);
+    expect(JSON.stringify(messages)).toContain("Abrir o negócio de Lia");
+    await tools!.perguntar_ao_operador!.execute!(
+      { pergunta: "Qual Lia?", sugestoes: [] },
+      ferramentas,
+    );
+    return { result: { text: "" } } as never;
+  });
+  const r = await pedir({ ...pedidoComposto, continuar_de: id });
+  expect((await r.json()).data).toMatchObject({ resposta: "Qual Lia?", continuar_de: id });
+});
+
+it.each([false, true])(
+  "só insere uma dependência após consultar o CRM, consulta %s",
+  async (consultou) => {
+    const partes = [
+      { resultado: "Configurar o atendimento", via: "rotina" as const },
+      objetivo.partes[1],
+    ];
+    vi.mocked(continuarJornada).mockResolvedValue({
+      jornada: { ...objetivo, indice: 1, anterior: id, partes },
+      efeitos: [{ tipo: "agente", avisos: 0 }],
+    });
+    vi.mocked(investigar).mockResolvedValueOnce({ destino: "Funil ausente" } as never);
+    vi.mocked(prepararImplantacao).mockResolvedValueOnce(revisaoDeTeste());
+    const motivo = "Falta o funil usado pela regra da oficina.";
+    vi.mocked(responderComIaDaEmpresa).mockImplementationOnce(async ({ tools }) => {
+      if (consultou)
+        await tools!.investigar_operacao!.execute!({ alvo: "regra", nome: "Oficina" }, ferramentas);
+      await tools!.incluir_pre_requisito!.execute!(
+        { motivo, requisito: objetivo.partes[0] },
+        ferramentas,
+      );
+      await tools!.preparar_implantacao!.execute!({ recursos: [nomeFunil] }, ferramentas);
+      return { result: { text: "Revisar." } } as never;
+    });
+    const { data } = await (await pedir({ ...pedidoComposto, continuar_de: id })).json();
+    if (!consultou) {
+      expect(data.plano).toBeUndefined();
+      expect(data.continuar_de).toBe(id);
+    } else {
+      expect(data.plano.dados.jornada).toMatchObject({
+        anterior: id,
+        indice: 1,
+        ajuste: motivo,
+        partes: [partes[0], objetivo.partes[0], partes[1]],
+      });
+    }
+  },
+);

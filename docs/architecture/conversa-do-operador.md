@@ -181,7 +181,7 @@ A lista aberta expira a cada geração. O histórico da conversa e o progresso s
 seus prazos próprios. Painéis dos editores, Studio e atendimento automático usam seus
 conjuntos originais.
 
-O turno tem no máximo seis passos, incluindo a descoberta. Para decidir se uma consulta
+Cada geração com ferramentas tem no máximo seis passos, incluindo a descoberta. Para decidir se uma consulta
 já teve oportunidade de produzir uma revisão, desconte apenas passos exclusivos de busca.
 Consultas em paralelo com a busca contam. Se precisar de uma síntese final sem ferramentas,
 a rota conserva a chamada independente com as leituras saneadas.
@@ -201,3 +201,44 @@ o destino indicado com outra etapa e outro funil. Quando há etiqueta exigida, c
 o caso sem ela. A prévia distingue rascunho e versão ativa, mostra se há pausa e calcula a
 primeira espera fixa quando possível. Filtros desconhecidos continuam sem previsão. O ensaio
 não ativa a regra, não cria inscrição e não envia mensagens.
+
+## Pedidos com dependências entre áreas
+
+A janela [AssistenteFlutuante](../../components/assistente-gerencial/AssistenteFlutuante.tsx)
+envia o pedido à [rota de conversa](../../app/api/v1/assistente-gerencial/conversa/route.ts).
+O modelo da empresa escolhe as ferramentas pelo sentido do pedido. Se uma revisão nativa
+bastar, o caminho continua o mesmo. No modo conversar, organizar_objetivo permite ordenar
+de duas a seis revisões. Uma colisão de preparações que envolva um plano admite uma
+segunda interpretação com ferramentas novas e sem os rascunhos da primeira. Se persistir
+o conflito, a janela pede esclarecimento. Orientação não recebe ferramentas de preparação.
+
+O [coordenador](../../lib/assistente-gerencial/coordenar-jornada.ts) vincula a ordem e o
+objetivo à assinatura de uma única revisão. Os títulos descrevem intenções. O efeito de
+cada parte vem dos passos da revisão nativa. Formulários avulsos de tarefa e prazo ficam
+separados. Dados ambíguos, várias revisões na mesma parte ou uma via diferente da prevista
+impedem a confirmação. O módulo opcional e o painel IA › Provedores continuam obrigatórios.
+
+A [revisão](../../components/assistente-gerencial/RevisaoDoPlano.tsx) mostra pendências
+e permite desativar a próxima consulta ao modelo. Ao concluir, a janela pode pedir a
+próxima revisão automaticamente uma vez. Fechar, navegar ou começar a digitar interrompe
+essa preparação automática. A conversa não confirma mudanças. Consultas adicionais podem
+consumir créditos. Se a próxima parte precisar de um dado, a resposta mantém a referência
+à parte anterior até a pessoa sair do objetivo. A consulta de uma revisão salva concluída
+também permite continuar manualmente.
+
+A [rota do plano](../../app/api/v1/assistente-gerencial/plano/route.ts) usa o
+[progresso persistente](../../lib/assistente-gerencial/progresso-do-plano.ts) inclusive
+para partes de passo único. O registro dura sete dias por revisão iniciada. Antes da nova
+proposta e da primeira confirmação seguinte, o servidor verifica a empresa, o usuário,
+a assinatura, a conclusão da antecessora imediata e relê seus efeitos. Uma resposta incerta
+requer conferência. Duas abas recebem a mesma identificação para a parte dependente.
+A reserva no banco permite uma só execução. As rotas nativas registram os efeitos e
+assistant.plan_step_verified registra a conferência. Encerrar não desfaz o que foi salvo.
+
+Após nova consulta, incluir_pre_requisito pode inserir uma revisão e explicar o motivo.
+O servidor preserva as demais partes e rejeita uma segunda inserção na mesma proposta.
+O usuário revisa esse requisito antes de qualquer execução. O recibo de uma configuração
+não comprova um envio ou que uma regra funcionará no próximo evento. Os testes de
+[progresso](../../lib/assistente-gerencial/progresso-do-plano.test.ts),
+[rota](../../app/api/v1/assistente-gerencial/conversa/route.test.ts) e
+[janela](../../components/assistente-gerencial/AssistenteFlutuante.test.tsx) exercitam esse limite.

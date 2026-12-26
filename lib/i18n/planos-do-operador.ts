@@ -1,4 +1,36 @@
 export const TEXTOS_PLANOS_DO_OPERADOR = {
+  "Pré-requisito incluído": { en: "Prerequisite added", es: "Requisito previo agregado" },
+  "Confirmar esta parte": { es: "Confirmar esta parte", en: "Confirm this part" },
+  "Parte conferida.": { es: "Parte verificada.", en: "Part verified." },
+  "Passos desta parte": { es: "Pasos de esta parte", en: "Steps in this part" },
+  "Prepare a próxima parte para revisão.": {
+    es: "Prepara la siguiente parte para revisión.",
+    en: "Prepare the next part for review.",
+  },
+  "Preparar próxima parte": {
+    es: "Preparar siguiente parte",
+    en: "Prepare next part",
+  },
+  "Sair deste objetivo": {
+    es: "Salir de este objetivo",
+    en: "Leave this goal",
+  },
+  "Revisão conferida": {
+    es: "Revisión verificada",
+    en: "Review verified",
+  },
+  "Em revisão": {
+    es: "En revisión",
+    en: "Under review",
+  },
+  "Após conferir, pedir à IA a próxima parte. Cada parte exige nova confirmação.": {
+    es: "Tras verificar, pedir a la IA la siguiente parte. Cada parte requiere otra confirmación.",
+    en: "After verification, ask AI to prepare the next part. Each part needs a new confirmation.",
+  },
+  "Não consegui separar as mudanças com segurança. Confira o que falta e ajuste o pedido.": {
+    es: "No pude separar los cambios de manera segura. Revisa lo que falta y ajusta la solicitud.",
+    en: "I couldn't safely separate the changes. Check what is missing and adjust the request.",
+  },
   "Faltou um responsável para a tarefa": {
     es: "Faltó un responsable para la tarea",
     en: "The task had no assignee",
