@@ -1,0 +1,182 @@
+name: Homologação isolada do assistente 0430227f1d
+
+on:
+  push:
+    branches: ["ci/homologacao-integrada-0430227f1d"]
+
+permissions:
+  contents: read
+
+jobs:
+  pacote:
+    if: github.repository == 'micaelecamily8-cyber/DeskcommCRM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    name: "Pacote • ${{ matrix.tarefa }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        tarefa: [unit-1, unit-2, unit-3, unit-4, unit-5, unit-6, unit-7, unit-8, cercas, tipos, lint, regras, build, banco]
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DOCKER_HOST: "unix:///nonexistent/sem-docker.sock"
+      TAREFA: ${{ matrix.tarefa }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 0430227f1d4d5c392a304089cbfaef81797cfb23
+          persist-credentials: false
+      - name: Conferir a versão e a árvore do pacote
+        run: |
+          test "$(git rev-parse HEAD)" = 0430227f1d4d5c392a304089cbfaef81797cfb23
+          test "$(git rev-parse HEAD^{tree})" = d1a9461960002e229e51e3baaa1e7ae538d79bdc
+          echo "da9f3040afc06f1ec5c7638753e0743dddbefe3fa03f1ce0eb39a6a8498852bc  supabase/baseline.sql" | sha256sum -c -
+      - uses: ./.github/actions/preparar-node
+      - name: Testes de produto
+        if: startsWith(matrix.tarefa, 'unit-')
+        run: pnpm test:unit --project produto --shard="${TAREFA#unit-}/8"
+      - name: Cercas estruturais
+        if: matrix.tarefa == 'cercas'
+        run: pnpm cercas
+      - name: TypeScript
+        if: matrix.tarefa == 'tipos'
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: pnpm typecheck --extendedDiagnostics
+      - name: ESLint
+        if: matrix.tarefa == 'lint'
+        run: pnpm lint
+      - name: Regras de canais, papéis e notas
+        if: matrix.tarefa == 'regras'
+        run: |
+          pnpm lint:channels
+          pnpm lint:role-rank
+          pnpm release:conferir
+          pnpm release:acervo-cabe
+          bash .agents/skills/deskcomm-operacao/scripts/conferir-mapa.sh --ci
+          bash tests/unit/verifica-build-id.falha-com-ids-diferentes.sh
+      - name: Checar números e timestamps das migrações
+        if: matrix.tarefa == 'regras'
+        run: |
+          set -uo pipefail
+          nomes="$(git ls-tree -r --name-only HEAD -- supabase/migrations | grep -E '\.sql$' | sed 's#.*/##')"
+          total="$(grep -c . <<<"$nomes" || true)"
+          # Controle de vivacidade: árvore sem migration nenhuma é sonda cega, não
+          # "está tudo certo". Medido em 19/09/2026: 263 arquivos.
+          if [ "${total:-0}" -lt 100 ]; then
+            echo "::error title=A varredura de duplicata não mediu nada::li ${total:-0} migration(ões) em supabase/migrations — a sonda perdeu o caminho."
+            exit 2
+          fi
+          dup_n="$(grep -oE '^[0-9]{14}_[0-9]{4}' <<<"$nomes" | cut -d_ -f2 | sort | uniq -d)"
+          dup_t="$(grep -oE '^[0-9]{14}' <<<"$nomes" | sort | uniq -d)"
+          if [ -n "$dup_n" ] || [ -n "$dup_t" ]; then
+            for n in $dup_n; do
+              echo "::error title=NNNN duplicado na árvore::${n} aparece em: $(grep -E "^[0-9]{14}_${n}_" <<<"$nomes" | tr '\n' ' ')"
+            done
+            for ts in $dup_t; do
+              echo "::error title=Timestamp duplicado na árvore::${ts} aparece em: $(grep -E "^${ts}_" <<<"$nomes" | tr '\n' ' ')"
+            done
+            echo "Conserto: renumerar o arquivo que entrou por último (NNNN e TIMESTAMP juntos) num PR de forward-fix — migration já aplicada não se edita."
+            exit 1
+          fi
+          echo "OK — ${total} migrations na árvore, nenhum NNNN nem timestamp repetido."
+      - name: Build e tamanho
+        if: matrix.tarefa == 'build'
+        env:
+          SENTRY_DSN: "off"
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          pnpm build
+          du -sh .next .next/static
+      - name: PostgreSQL em memória • instalação, atualização e invariantes do assistente
+        if: matrix.tarefa == 'banco'
+        run: |
+          git fetch --no-tags --depth=1 https://github.com/melgarafael/DeskcommCRM.git bccfc29e8d0ad45649a2acfc0a60901a3ddca01d
+          LAB="$RUNNER_TEMP/pg"
+          mkdir -p "$LAB"
+          echo '{"private":true,"dependencies":{"@electric-sql/pglite":"0.3.15"}}' > "$LAB/package.json"
+          pnpm --dir "$LAB" install --no-frozen-lockfile --ignore-scripts
+          cat > "$LAB/teste.cjs" <<'NODE'
+          const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('assert/strict'),{randomUUID}=require('crypto')
+          const extensions={}
+          for(const k of ['vector','contrib/pgcrypto','contrib/uuid_ossp','contrib/citext','contrib/pg_trgm','contrib/btree_gist','contrib/unaccent','contrib/btree_gin'])Object.assign(extensions,require('@electric-sql/pglite/'+k))
+          const read=f=>fs.readFileSync(f,'utf8').replaceAll('\r\n','\n')
+          const pre=read('scripts/test-db.sh').split('echo "==> prelude:')[1].split("psql_install <<'SQL'\n")[1].split('\nSQL\n')[0]
+          const candidato=read('supabase/baseline.sql')
+          const ref='bccfc29e8d0ad45649a2acfc0a60901a3ddca01d'
+          const original=require('child_process').execFileSync('git',['show',ref+':supabase/baseline.sql'],{encoding:'utf8',maxBuffer:90*1024*1024})
+          async function run(novo){
+           const pg=new PGlite({extensions}),sql=async(q,v)=> (await pg.query(q,v)).rows
+           const one=async(q,v)=>{const rows=await sql(q,v);assert.equal(rows.length,1);return rows[0]}
+           const aplicar=async(n,s)=>{console.log('aplicando',n,s.length);try{await pg.exec(s)}catch(e){console.log(e.code,e.message?.slice(0,220),e.detail?.slice(0,150),e.where?.slice(0,140),e.position);if(e.position)console.log(s.slice(+e.position-100,+e.position+125));throw e}}
+           try{
+           await aplicar('prelude',pre)
+           await aplicar(novo?'candidata':'main',novo?candidato:original)
+           console.log('aplicado',await one("select version(),to_regclass('public.assistant_plan_progress') progresso, to_regclass('public.automation_first_contact_requests') pedido"))
+          const uid=randomUUID(),a=randomUUID(),b=randomUUID(),op=randomUUID()
+          assert.equal((await sql("select * from modulos_instalados where modulo='studio'")).length,0)
+          assert.equal((await one("select to_regclass('public.assistant_plan_progress') as t")).t,null);assert.equal((await one("select to_regclass('public.studio_spaces') as t")).t,null)
+          await sql('insert into auth.users(id,email) values ($1,$2)',[uid,uid+'@example.invalid'])
+          await sql("insert into platform_admins(user_id,granted_by,scope,mfa_required,reason) values ($1,$1,'full',false,'Teste de instalação do assistente')",[uid])
+          for(const id of [a,b])await sql("insert into organizations(id,slug,legal_name,display_name,settings) values ($1,$2,'Simulada','Simulada',$3)",[id,'qa-'+id,{marca:'manter'}])
+          const settings=async id=>(await one("select settings from organizations where id=$1",[id])).settings
+          const atual=async id=>(await settings(id)).assistente_do_crm?.enabled??false
+          assert.equal(await atual(a),false)
+          let b0=await settings(b)
+          const instalar=async()=>(await one("select fn_modulo_instalar($1,$2,'studio') r",[uid,op])).r
+          assert.equal((await instalar()).applied_now,true)
+          assert.equal((await instalar()).applied_now,false)
+          assert.equal(await atual(a),false)
+          const ativar=async flag=>(await one("select fn_studio_configurar_empresa($1,$2) v",[a,flag])).v
+          assert.equal(await ativar(true),true)
+          assert.equal(await atual(a),true)
+          assert.deepEqual(await settings(b),b0)
+          const a0=await settings(a)
+          await sql("insert into canvas_ai_histories(organization_id,user_id,surface,resource_id,messages,expires_at) values($1,$2,'automation',$3,$4,now()+interval '1 day')",[a,uid,randomUUID(),JSON.stringify([{role:'user',content:'dado de controle'}])])
+          const h=async()=>await one("select * from canvas_ai_histories where organization_id=$1 and surface='automation'",[a])
+          const originalH=await h()
+          const modo=process.argv[2]
+          const temMapa=novo||modo==='studio',temPlano=novo||modo==='planos'
+          const idmap=randomUUID(),idplano=randomUUID()
+          if(temMapa){
+          await sql("insert into studio_spaces(id,organization_id,created_by,name,graph,viewport,connection_style) values ($1,$2,$3,'Mapa','{}','{}','angular')",[idmap,a,uid])
+          await sql("select public.fn_anexar_conversa_editor($1,$2,'studio',$3,'Pergunta','Resposta')",[a,uid,idmap])
+          }
+          if(temPlano)await sql("insert into assistant_plan_progress(organization_id,user_id,plan_id,plan,state) values($1,$2,$3,'{}','checking')",[a,uid,idplano])
+          const snapshot=async()=>({
+           mapa:temMapa&&await one("select * from studio_spaces where organization_id=$1 and id=$2",[a,idmap]),
+           conversa:temMapa&&await one("select * from canvas_ai_histories where organization_id=$1 and studio_space_id=$2",[a,idmap]),
+           plano:temPlano&&await one("select * from assistant_plan_progress where organization_id=$1 and plan_id=$2",[a,idplano])
+          })
+          const antes=await snapshot()
+          if(novo)assert.equal((await one("select to_regclass('public.assistant_plan_progress') as t")).t,'assistant_plan_progress')
+          await aplicar(novo?'reaplicação':'atualização com dados',candidato)
+          assert.deepEqual(await snapshot(),antes)
+          const apos=await h()
+          assert.equal(apos.studio_space_id,null)
+          assert.deepEqual(apos,{studio_space_id:null,...originalH})
+          console.log('PASS dados anteriores',modo)
+          for(const [id,old] of [[a,a0],[b,b0]]){
+           const next=await settings(id)
+           const extra=Object.keys(next).filter(k=>!(k in old)).sort()
+           console.log('chaves semeadas pelo baseline',extra,'alteradas',Object.keys(old).filter(k=>JSON.stringify(old[k])!==JSON.stringify(next[k])))
+           for(const k of Object.keys(old))assert.deepEqual(next[k],old[k])
+           assert.deepEqual(next.assistente_do_crm,old.assistente_do_crm)
+          }
+          b0=await settings(b)
+          assert.equal((await one("select to_regclass('public.assistant_plan_progress') as t")).t,'assistant_plan_progress')
+          assert.equal((await one("select to_regclass('public.studio_spaces') as t")).t,'studio_spaces');console.log('PASS Studio e continuidade');assert.equal(await ativar(false),false)
+          assert.equal(await atual(a),false)
+          assert.deepEqual(await settings(b),b0)
+          console.log('PASS',novo?'instalação limpa + reaplicação':'atualização da main com dados','preferências, histórico, duas empresas e instalação repetida')
+          for(const f of ['assistente-ativacao-por-empresa','assistente-progresso-do-plano','assistente-historico-dos-editores','studio-espacos','assistente-studio-e-planos','studio-historico-legado']){
+           const src=read('tests/invariants/'+f+'.test.ts')
+           const casos=[...src.matchAll(/\bsql\(\x60([^\x60]+)\x60\)/g)]
+           assert.equal(casos.length,1);for(const [_,s] of casos){assert(!s.includes('$'+'{'));await aplicar(f,s);console.log('PASS bloco SQL',f)}
+          }
+           }finally{await pg.close()}
+          }
+          run(process.argv[2]==="fresh").catch(e=>{console.log(e.name,e.message?.slice(0,210));process.exitCode=1})
+          NODE
+          node "$LAB/teste.cjs" fresh
+          node "$LAB/teste.cjs" update
