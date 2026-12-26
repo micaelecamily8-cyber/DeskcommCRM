@@ -47,11 +47,13 @@ export async function POST(req: Request) {
       typeof arquivo === "string")
   )
     return fail("validation_failed", "Dados inválidos.", 422, { requestId });
-  const entrada = confirmacaoDePasso.safeParse(
-    await (typeof pedido === "string" ? new Response(pedido) : corpo.corpo)
-      .json()
-      .catch(() => null),
-  );
+  let dados: unknown;
+  try {
+    dados = typeof pedido === "string" ? JSON.parse(pedido) : await corpo.corpo.json();
+  } catch {
+    return fail("validation_failed", "Dados inválidos.", 422, { requestId });
+  }
+  const entrada = confirmacaoDePasso.safeParse(dados);
   if (!entrada.success) return fail("validation_failed", "Dados inválidos.", 422, { requestId });
   const { plano, acao } = entrada.data;
   try {

@@ -1,4 +1,4 @@
-name: Homologação isolada do assistente 0430227f1d
+name: Homologação isolada do assistente dc01a9618e
 
 on:
   push:
@@ -24,12 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 0430227f1d4d5c392a304089cbfaef81797cfb23
+          ref: dc01a9618efb4545e617adf51d03f015590c7ac4
           persist-credentials: false
       - name: Conferir a versão e a árvore do pacote
         run: |
-          test "$(git rev-parse HEAD)" = 0430227f1d4d5c392a304089cbfaef81797cfb23
-          test "$(git rev-parse HEAD^{tree})" = d1a9461960002e229e51e3baaa1e7ae538d79bdc
+          test "$(git rev-parse HEAD)" = dc01a9618efb4545e617adf51d03f015590c7ac4
+          test "$(git rev-parse HEAD^{tree})" = c19b167c5c1a75281c9f36fb98443272c8a0b546
           echo "da9f3040afc06f1ec5c7638753e0743dddbefe3fa03f1ce0eb39a6a8498852bc  supabase/baseline.sql" | sha256sum -c -
       - uses: ./.github/actions/preparar-node
       - name: Testes de produto

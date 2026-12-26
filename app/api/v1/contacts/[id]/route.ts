@@ -231,8 +231,8 @@ export async function PATCH(
       (organizationId !== ctx.revisao.empresa ||
         authz.actor.type !== "user" ||
         authz.actor.id !== ctx.revisao.usuario ||
-        !input.display_name ||
-        Object.keys(input).length !== 1)
+        Object.keys(input).length !== 1 ||
+        !input.display_name)
     ) {
       return fail(
         "state_conflict",
