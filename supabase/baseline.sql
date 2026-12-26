@@ -101088,14 +101088,18 @@ begin
 end $$;
 revoke execute on function public.fn_organizacao_da_linha_so_pelo_servidor() from public, anon, authenticated, service_role;
 
--- As migrations 9811 e 9812 redefinem a mesma função. A 9813 reúne as duas e aplica as restrições uma vez.
--- ---- espaços e revisões do assistente (migration 9813) ----
--- Espelho de supabase/migrations/20261226121000_9813_studio_e_progresso_do_assistente.sql.
--- manifest: Mantém mapas, históricos privados e retomada de planos juntos ao instalar ou atualizar o módulo opcional do assistente.
+-- As migrations 9811 a 9814 redefinem a mesma função. Aplicar só a final trata o histórico antes da FK.
+-- ---- espaços, revisões e histórico legado (migration 9814) ----
+-- Espelho de supabase/migrations/20261226132000_9814_historico_legado_dos_editores.sql.
+-- manifest: Converte o histórico compartilhado dos editores após o vencimento, antes de vincular as conversas aos mapas do Studio.
 
 create or replace function public.fn_studio_provisionar()
 returns void language plpgsql security definer set search_path = public, pg_temp
 as $f$
+declare
+  historico regclass;
+  chave_antiga name;
+  ultimo_prazo timestamptz;
 begin
   create table if not exists public.canvas_ai_histories (
     organization_id uuid not null references public.organizations(id) on delete cascade,
@@ -101106,6 +101110,50 @@ begin
     expires_at timestamptz not null,
     primary key (organization_id, user_id, surface, resource_id)
   );
+  -- A versão compartilhada não registrava o autor. Nem o dono do mapa nem
+  -- quem instala o módulo pode receber as mensagens em nome de outra pessoa.
+  historico := 'public.canvas_ai_histories'::regclass;
+  if not exists (select from pg_attribute where attrelid = historico
+                 and attname = 'user_id' and not attisdropped) then
+    lock table public.canvas_ai_histories in access exclusive mode;
+    -- Aceita apenas a estrutura conhecida, inclusive após uma tentativa de
+    -- atualização que já tenha criado a coluna calculada do Studio.
+    if (select array_agg(attname::text || ':' || atttypid::regtype::text order by attnum)
+        from pg_attribute where attrelid = historico and attnum > 0 and not attisdropped
+          and not (attname = 'studio_space_id' and attgenerated = 's'))
+        is distinct from array['organization_id:uuid','surface:text','resource_id:uuid',
+          'messages:jsonb','started_at:timestamp with time zone','expires_at:timestamp with time zone'] then
+      raise exception 'Formato do histórico de editores desconhecido. Nenhuma conversa foi convertida.';
+    end if;
+    select conname into chave_antiga from pg_constraint
+      where conrelid = historico and contype = 'p'
+        and pg_get_constraintdef(oid) = 'PRIMARY KEY (organization_id, surface, resource_id)';
+    if chave_antiga is null then
+      raise exception 'Chave do histórico de editores desconhecida. Nenhuma conversa foi convertida.';
+    end if;
+    select max(expires_at) into ultimo_prazo from public.canvas_ai_histories;
+    if ultimo_prazo > now() then
+      raise exception 'Há conversas de editores sem identificação de autor ainda vigentes.'
+        using hint = format('Pause o uso da IA nos editores e repita a atualização após %s.', ultimo_prazo);
+    end if;
+
+    -- Remover vencidas antes da FK evita que um mapa já excluído impeça a atualização.
+    delete from public.canvas_ai_histories where expires_at <= now();
+    execute format('alter table public.canvas_ai_histories drop constraint %I', chave_antiga);
+    alter table public.canvas_ai_histories
+      drop column started_at,
+      alter column expires_at drop default,
+      alter column messages drop default,
+      add column user_id uuid not null references auth.users(id) on delete cascade,
+      add check (jsonb_typeof(messages) = 'array' and jsonb_array_length(messages) <= 12);
+    alter table public.canvas_ai_histories add primary key (organization_id, user_id, surface, resource_id);
+    drop policy if exists canvas_ai_histories_select on public.canvas_ai_histories;
+    drop policy if exists canvas_ai_histories_delete on public.canvas_ai_histories;
+    if to_regprocedure('public.fn_salvar_historico_canvas(uuid,text,uuid,jsonb)') is not null then
+      revoke execute on function public.fn_salvar_historico_canvas(uuid,text,uuid,jsonb)
+        from public, anon, authenticated, service_role;
+    end if;
+  end if;
   alter table public.canvas_ai_histories enable row level security;
   revoke all on public.canvas_ai_histories from public, anon, authenticated;
   grant all on public.canvas_ai_histories to service_role;
@@ -101127,6 +101175,16 @@ begin
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
   );
+  -- Algumas instalações exigiam o criador mesmo depois da exclusão da conta.
+  alter table public.studio_spaces alter column created_by drop not null;
+  if not exists (
+    select from pg_constraint c join pg_attribute a
+      on a.attrelid = c.conrelid and c.conkey = array[a.attnum]
+    where c.conrelid = 'public.studio_spaces'::regclass and a.attname = 'created_by'
+      and c.contype = 'f' and c.confrelid = 'auth.users'::regclass
+  ) then
+    alter table public.studio_spaces add foreign key (created_by) references auth.users(id) on delete set null;
+  end if;
   create unique index if not exists studio_spaces_org_id_idx on public.studio_spaces(organization_id, id);
   create index if not exists studio_spaces_recent_idx on public.studio_spaces(organization_id, updated_at desc);
   alter table public.studio_spaces enable row level security;
