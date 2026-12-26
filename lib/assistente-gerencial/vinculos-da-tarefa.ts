@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -17,13 +17,6 @@ type Resultado = { opcoes: VinculoDaTarefa[] } | { erro: string };
 
 const indisponivel = { erro: "Não consegui conferir o contato ou o negócio. Tente novamente." };
 const refinar = { erro: "Pode informar o nome completo do contato ou mais detalhes do negócio?" };
-function nome(contato: {
-  name: string | null;
-  display_name: string | null;
-  address_book_name: string | null;
-}) {
-  return rotuloParaAEquipe(contato, () => "");
-}
 
 // A mesma leitura de sessão serve à escolha por nome e à reconfirmação pelos IDs.
 export async function consultarVinculos(
@@ -51,7 +44,7 @@ export async function consultarVinculos(
   if (!comNegocio) {
     let contatos = db
       .from("contacts")
-      .select("id,name,display_name,address_book_name")
+      .select("id,name,display_name")
       .eq("organization_id", org)
       .eq("is_personal", false)
       .eq("is_anonymized", false)
@@ -66,7 +59,7 @@ export async function consultarVinculos(
 
     const opcoes = pessoas.data.map((c) => ({
       contact_id: c.id,
-      contato: nome(c),
+      contato: nomeDoContato(c) ?? "",
       lead_id: null,
       negocio: null,
     }));
@@ -75,7 +68,7 @@ export async function consultarVinculos(
   // Limitar depois do JOIN permite refinar pelo título mesmo se há muitos homônimos.
   let negocios = db
     .from("crm_leads")
-    .select("id,title,contato:contact_id!inner(id,name,display_name,address_book_name)")
+    .select("id,title,contato:contact_id!inner(id,name,display_name)")
     .eq("organization_id", org)
     .eq("status", "open")
     .eq("contato.organization_id", org)
@@ -92,7 +85,7 @@ export async function consultarVinculos(
   if (cards.data.length > limite) return refinar;
   const opcoes = cards.data.map((card) => ({
     contact_id: card.contato.id,
-    contato: nome(card.contato),
+    contato: nomeDoContato(card.contato) ?? "",
     lead_id: card.id,
     negocio: card.title,
   }));
