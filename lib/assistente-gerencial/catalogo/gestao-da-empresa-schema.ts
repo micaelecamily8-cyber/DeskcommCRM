@@ -23,6 +23,17 @@ export const passoDeSetor = z.strictObject({
 export type PassoDeSetor = z.infer<typeof passoDeSetor>;
 export const leituraDeGestao = z.discriminatedUnion("area", [
   z.strictObject({
+    area: z.literal("conversao"),
+    funil: nome.nullable(),
+    de: z.iso.date().nullable(),
+    ate: z.iso.date().nullable(),
+  }),
+  z.strictObject({
+    area: z.literal("versoes_agente"),
+    agente: z.string().trim().min(1).max(200),
+    numero: z.number().int().positive().nullable(),
+  }),
+  z.strictObject({
     area: z.literal("contagem_de_negocios"),
     funil: nome.nullable(),
     etapa: nome.nullable(),

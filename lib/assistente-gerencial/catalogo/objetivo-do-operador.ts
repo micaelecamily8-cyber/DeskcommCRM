@@ -82,6 +82,12 @@ function alvoDoAjuste(p: Plano["dados"]["passos"][number]) {
         p.vaga.selecao.data,
         p.vaga.hora,
       ].join("/");
+    case "negocio":
+      return p.existente ? "responsavel_do_negocio/" + p.existente.id : undefined;
+    case "operacao_revisada":
+      return (
+        (p.efeito.acao === "editar_negocio" ? "responsavel_do_negocio" : "entrada") + "/" + p.id
+      );
     case "desfecho":
       return "conversa/" + p.id;
     case "sugerir_campo":
@@ -104,6 +110,7 @@ export function incluirAjustesRevisados(base: Plano[], ajustes: Plano[], objetiv
   const grupos = [...base];
   const alvos = new Set(base.flatMap((g) => g.dados.passos.map(alvoDoAjuste)).filter(Boolean));
   const independente = (p: Plano["dados"]["passos"][number]) =>
+    p.tipo === "operacao_revisada" ||
     p.tipo === "etapa_do_funil" ||
     p.tipo === "versao_do_agente" ||
     p.tipo === "responsavel_do_negocio" ||

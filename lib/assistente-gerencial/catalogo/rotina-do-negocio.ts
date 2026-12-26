@@ -19,7 +19,7 @@ export async function localizarNegocio(
   let busca = c.db
     .from("crm_leads")
     .select(
-      "id,title,contact_id,pipeline_id,stage_id,owner_user_id,owner_agent_id,assigned_at,status,updated_at,contacts!crm_leads_contact_id_fkey!inner(name)",
+      "id,title,contact_id,pipeline_id,stage_id,owner_user_id,owner_agent_id,assigned_at,status,updated_at,value_cents,currency,expected_close_date,contacts!crm_leads_contact_id_fkey!inner(name)",
     )
     .eq("organization_id", c.org)
     .eq("contacts.organization_id", c.org)
@@ -49,6 +49,9 @@ export async function examinarNegocio(
     negocio: x.title,
     pessoa: x.pessoa,
     situacao: x.status,
+    valor_centavos: x.value_cents,
+    moeda: x.currency,
+    fechamento: x.expected_close_date,
     responsavel_atual: x.owner_user_id ? "pessoa" : x.owner_agent_id ? "agente" : "sem_responsavel",
   };
   const href = "/app/leads/" + x.id;

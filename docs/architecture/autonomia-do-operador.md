@@ -56,3 +56,16 @@ O operador pode descrever tratamentos diferentes para grupos distintos. A ferram
 | `conferido` | Os passos propostos têm resultados conferidos. |
 
 A segunda leitura depende da interpretação do modelo e dos campos disponíveis no resumo. Os recibos demonstram o resultado da ação solicitada, como guardar uma regra pausada. O disparo futuro da regra e a entrega no canal exigem evidência própria. As provas permanentes estão nos testes de conferência do pedido, conversa, progresso e revisão do plano.
+
+## Etapa 18 — alterações independentes e diagnósticos
+
+| Pedido do operador | O que a conversa explica e consulta | O que pode mudar | Prova |
+| --- | --- | --- | --- |
+| Ajustar um negócio | Consulta a ficha visível, título, moeda, valor único, previsão e vendedor pelo negócio e contato. | Título, valor único e data prevista em cartão aberto sem agente dono. Preserva a atribuição e a etapa. Recusa mudar valor calculado por vendas. | Edição de valor e data, controle do vendedor e do estágio, releitura e recibo. |
+| Pausar ou voltar a captar | Lista entradas e informa o efeito imediato da pausa ou reativação e a autorização de IA. | Muda o estado de uma entrada existente, com nome único, referência da consulta e versão conferida na escrita. | Reativação, repetição bloqueada, revisão vencida por edição concorrente e nova pausa. Sem tráfego externo. |
+| Avaliar a conversão | Consulta o relatório nativo do período. Mostra quantos negócios criados no intervalo estão ganhos e distingue a passagem entre etapas. | Somente leitura. Sem taxa quando não há amostra ou a leitura de criados foi truncada. | Compara com a ferramenta de relatório do MCP no mesmo funil sintético. |
+| Comparar versões de um agente | O administrador verifica pausa, versão publicada, versão consultada e diferenças em dez aspectos de configuração. | Somente leitura. Textos de instruções, chaves e IDs internos ficam fora da resposta da ferramenta. | Agente fictício pausado com diferença nas instruções entre a versão publicada e o rascunho. |
+
+A conversa prepara até oito ajustes independentes por chamada de `revisar_operacao`. Para cada alvo o servidor monta uma revisão própria. Uma alteração que dependa do efeito da anterior continua na jornada sequencial. O catálogo restringe operações por papel, tela e recursos disponíveis. O servidor relê os alvos antes da gravação e confere o resultado e o registro de auditoria após cada confirmação. Uma intervenção concorrente invalida a versão revista. Se o pedido exigir efeitos ainda sem integração, o assistente deve explicar o limite.
+
+Os contratos e as verificações ficam em `catalogo/operacao-revisada-schema.ts`, `catalogo/operacao-revisada.ts`, `catalogo/gestao-da-empresa.ts` e `catalogo/versao-do-agente.ts`, sob `lib/assistente-gerencial`. Testes permanentes cobrem referência temporária, duplicidade, suporte somente leitura, divergência de moeda, venda registrada, zero, permissão, recibos, truncamento, limites e projeção de versões.

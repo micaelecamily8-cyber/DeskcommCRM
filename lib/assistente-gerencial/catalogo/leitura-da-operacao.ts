@@ -24,7 +24,7 @@ type Fluxo = Extract<PassoOperacao["efeito"], { acao: "iniciar_fluxo" }>["fluxo"
 export function fontesOperacao(registros: RegistrosConsultados) {
   return {
     registros,
-    entradas: new Map<string, string>(),
+    entradas: new Map<string, { id: string; versao: string }>(),
     regras: new Map<string, string>(),
     fluxos: new Map<string, Fluxo>(),
     retornos: new Map<string, { id: string; contato: string; assinatura: string }>(),
@@ -102,7 +102,7 @@ export async function consultarOperacao(
       // a sessão do gestor e só precisa dos campos públicos do diagnóstico.
       const { data: lista } = await c.db
         .from("webhook_sources")
-        .select("id,name,is_active,kind,authorize_ai_on_capture")
+        .select("id,name,is_active,kind,authorize_ai_on_capture,updated_at")
         .eq("organization_id", c.org)
         .order("created_at", { ascending: false })
         .limit(41)
@@ -110,7 +110,7 @@ export async function consultarOperacao(
       return {
         parcial: lista.length > 40,
         entradas: lista.slice(0, 40).map((x) => ({
-          entrada: guardar(f.entradas, x.id),
+          entrada: guardar(f.entradas, { id: x.id, versao: x.updated_at }),
           nome: x.name,
           ativa: x.is_active,
           tipo: x.kind,
@@ -120,7 +120,7 @@ export async function consultarOperacao(
     }
     case "recebimentos": {
       await acesso(c, "webhook_sources");
-      const id = f.entradas.get(q.entrada);
+      const id = f.entradas.get(q.entrada)?.id;
       exigir(id, "Liste as entradas desta empresa primeiro.");
       const lista = await recebimentosDaEntrada(deps, { id, limite: 21 });
       return {

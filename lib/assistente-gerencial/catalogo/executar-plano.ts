@@ -8,6 +8,7 @@ import { criarRascunho, revalidarRascunho, verificarRascunho } from "./rotinas";
 import { PATCH as editarRegra } from "@/app/api/v1/automation-rules/[id]/route";
 import { conferirRegra } from "./preparar-plano";
 import "server-only";
+import { revisarOperacao, gravarOperacao, conferirOperacao } from "./operacao-revisada";
 import { revisarDestino } from "./destino-da-tarefa";
 import { conferirConsulta, gravarConsulta, revisarConsulta } from "./reserva-clinica";
 import {
@@ -191,6 +192,10 @@ async function verificar(
     const r = p.tipo === "etapa_do_funil" ? await conferirEtapa(c, p) : await conferirVersao(c, p);
     exigir(id === p.operacao || id === r.id);
     return r;
+  }
+  if (p.tipo === "operacao_revisada") {
+    exigir(id === p.id);
+    return conferirOperacao(c, p);
   }
   if (p.tipo === "responsavel_do_negocio") {
     exigir(id === p.id);
@@ -405,6 +410,10 @@ async function executar(
       else await gravarVersao(c, p, antes);
     }
     return p.operacao;
+  }
+  if (p.tipo === "operacao_revisada") {
+    if (confirmado) await gravarOperacao(c, p, () => antesDoEfeito(c, d));
+    return p.id;
   }
   if (p.tipo === "responsavel_do_negocio") {
     if (confirmado) await atribuirResponsavel(c, p, () => antesDoEfeito(c, d));
@@ -692,6 +701,8 @@ export async function revisarPendentes(
       if (!(incerto && i === 0)) await revisarDiagnostico(c, p);
     } else if (p.tipo === "editar_tarefa") {
       if (!(incerto && i === 0)) await revisarEdicao(c, p);
+    } else if (p.tipo === "operacao_revisada") {
+      if (!(incerto && i === 0)) await revisarOperacao(c, p);
     } else if (p.tipo === "etapa_do_funil") {
       if (!(incerto && i === 0)) await revisarEtapa(c, p);
     } else if (p.tipo === "versao_do_agente") {

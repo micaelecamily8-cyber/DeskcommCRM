@@ -41,7 +41,9 @@ export async function catalogoDoOperador(c: Pick<ContextoPlano, "usuario" | "org
         ) ||
           visiveis.has("/app/contacts")) &&
         (!["anotar_caso", "resolver_caso"].includes(o.id) || visiveis.has("/app/inbox")) &&
-        (!["participante", "encerrar_negocio", "retomar_negocio"].includes(o.id) ||
+        (!["editar_negocio", "participante", "encerrar_negocio", "retomar_negocio"].includes(
+          o.id,
+        ) ||
           visiveis.has("/app/contacts")) &&
         (o.id !== "editar_setor" || modulos.includes("setores")) &&
         visiveis.has(o.tela) &&
@@ -105,6 +107,7 @@ export async function conferirCatalogoDoPlano(c: ContextoPlano, dados: DadosDoPl
 }
 
 export function operacaoDoPasso(p: Passo): Operacao | undefined {
+  if (p.tipo === "operacao_revisada") return p.efeito.acao;
   if (p.tipo === "etapa_do_funil" || p.tipo === "versao_do_agente") return p.pedido.acao;
   if (p.tipo === "rascunho") return p.conteudo.recurso;
   if (p.tipo === "agente") return p.operacao.tipo === "teste" ? "testar_agente" : "agente";

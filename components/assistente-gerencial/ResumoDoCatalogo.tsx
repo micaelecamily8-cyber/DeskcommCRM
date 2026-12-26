@@ -614,6 +614,53 @@ export function ResumoDoCatalogo({
         </p>
       </div>
     );
+  if (p.tipo === "operacao_revisada") {
+    const e = p.efeito;
+    if (e.acao === "estado_entrada")
+      return (
+        <div>
+          <strong>{e.nome}</strong>
+          <p>
+            {e.ativa
+              ? t("Reativar a entrada de contatos agora")
+              : t("Pausar o recebimento de novos contatos agora")}
+          </p>
+          {e.ativa && e.autoriza_ia && (
+            <p>{t("Esta entrada autoriza a IA a atender novos contatos.")}</p>
+          )}
+        </div>
+      );
+    const dinheiro = (valor: number | null) =>
+      valor === null
+        ? "—"
+        : e.moeda +
+          " " +
+          (valor / 100).toLocaleString(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const dia = (d: string | null) =>
+      d ? new Date(d + "T00:00:00Z").toLocaleDateString(tag, { timeZone: "UTC" }) : "—";
+    return (
+      <div>
+        <strong>
+          {e.antes.titulo} · {e.pessoa}
+        </strong>
+        {e.antes.titulo !== e.depois.titulo && (
+          <p>
+            {t("Novo título")} · {e.depois.titulo}
+          </p>
+        )}
+        {e.antes.valor !== e.depois.valor && (
+          <p>
+            {t("Valor do negócio")} · {dinheiro(e.antes.valor)} → {dinheiro(e.depois.valor)}
+          </p>
+        )}
+        {e.antes.fechamento !== e.depois.fechamento && (
+          <p>
+            {t("Fechamento previsto")} · {dia(e.antes.fechamento)} → {dia(e.depois.fechamento)}
+          </p>
+        )}
+      </div>
+    );
+  }
   if (p.tipo === "etapa_do_funil") {
     const q = p.pedido;
     return (
@@ -896,6 +943,8 @@ export function ResumoDoCatalogo({
 }
 
 export function destinoDoCatalogo(p: Passo, id: string) {
+  if (p.tipo === "operacao_revisada")
+    return p.efeito.acao === "estado_entrada" ? "/app/webhooks" : "/app/leads/" + p.id;
   if (p.tipo === "etapa_do_funil") return "/app/kanban";
   if (p.tipo === "agente" || p.tipo === "versao_do_agente") return "/app/ai/agents/" + p.id;
   if (p.tipo === "retomada") return "/app/ai/followups/enrollments/" + p.id;

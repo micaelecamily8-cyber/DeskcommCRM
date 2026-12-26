@@ -2,6 +2,22 @@ import { operacoes as porContato } from "../operacoes-revisaveis";
 export const operacoes = [
   ...porContato,
   {
+    id: "estado_entrada",
+    nome: "Pausar ou reativar entrada de contatos",
+    mcp: "crm_set_webhook_source_active",
+    papel: "manager",
+    tela: "/app/webhooks",
+    rota: null,
+  },
+  {
+    id: "editar_negocio",
+    nome: "Editar título, valor ou previsão de fechamento do negócio",
+    mcp: "crm_update_lead",
+    papel: "manager",
+    tela: "/app/kanban",
+    rota: "PATCH /api/v1/leads/[id]",
+  },
+  {
     id: "testar_agente",
     nome: "Simular atendimento com o rascunho do agente sem enviar",
     mcp: "crm_test_ai_agent_version",
@@ -540,6 +556,8 @@ export type Operacao = (typeof operacoes)[number]["id"];
 
 // A IA recebe o nome da ferramenta de preparação junto de cada operação visível.
 export const preparacao = {
+  estado_entrada: "revisar_operacao",
+  editar_negocio: "revisar_operacao",
   testar_agente: "preparar_agente",
   criar_etapa: "revisar_etapa_do_funil",
   renomear_etapa: "revisar_etapa_do_funil",

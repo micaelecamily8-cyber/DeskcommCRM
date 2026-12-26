@@ -58,6 +58,21 @@ function descrever(p: Passo, texto: string) {
         : undefined,
   };
   switch (a.tipo) {
+    case "operacao_revisada": {
+      const e = a.efeito;
+      return e.acao === "estado_entrada"
+        ? { tipo: e.acao, entrada: citado(e.nome), ativa: e.ativa }
+        : {
+            tipo: e.acao,
+            negocio: citado(e.antes.titulo),
+            pessoa: citado(e.pessoa),
+            novo_titulo: e.antes.titulo === e.depois.titulo ? undefined : citado(e.depois.titulo),
+            valor_centavos: e.antes.valor === e.depois.valor ? undefined : e.depois.valor,
+            moeda: e.moeda,
+            fechamento:
+              e.antes.fechamento === e.depois.fechamento ? undefined : e.depois.fechamento,
+          };
+    }
     case "negocio":
       return {
         ...base,

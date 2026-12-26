@@ -7,6 +7,7 @@ import { pedidoVersao, pedidoEtapa } from "./mudancas-schema";
 import { type ContextoPlano } from "./preparar-plano";
 import { proporMudanca } from "./mudancas";
 import {
+  compararVersoes,
   motivoDaPublicacao,
   conferirVersao,
   revisarVersao,
@@ -226,4 +227,19 @@ it("diferencia a falta de canal de um erro interno sem revelar detalhes técnico
   expect(motivoDaPublicacao("channel_session_not_found")).toContain("canal");
   expect(motivoDaPublicacao("credential_inactive")).toContain("Provedores");
   expect(motivoDaPublicacao("detalhe privado")).not.toContain("privado");
+});
+
+it("mostra versões apenas ao administrador e omite o conteúdo e os identificadores", async () => {
+  const r = await compararVersoes(c, "Equipe", null);
+  expect(r).toMatchObject({
+    publicada: 1,
+    consultada: 2,
+    situacao: "draft",
+    alteracoes_verificadas: [],
+  });
+  for (const s of [linha.system_prompt, agente.id, versao.id, anterior.id])
+    expect(JSON.stringify(r)).not.toContain(s);
+  await expect(compararVersoes(c, "Equipe", 7)).rejects.toThrow(/versão/);
+  e.papel.mockResolvedValue({ ok: false });
+  await expect(compararVersoes(c, "Equipe", 2)).rejects.toThrow(/permissão/);
 });

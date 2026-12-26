@@ -26,6 +26,8 @@ import { proporAmigo } from "./alteracao-amigo";
 import { consultaClinica, pedidoClinico, leiturasDaClinica, pedidoAmigo } from "./clinica-schema";
 import { consultarClinica, indisponivel, type VagasClinicas } from "./agenda-clinica";
 import { proporConsulta } from "./reserva-clinica";
+import { proporOperacoes } from "./operacao-revisada";
+import { pedidosDeOperacao } from "./operacao-revisada-schema";
 import { consultarGestao, nomesDaGestao } from "./gestao-da-empresa";
 import { leituraDeGestao, pedidoDeSetor } from "./gestao-da-empresa-schema";
 import { proporResponsavel } from "./responsavel-da-agenda";
@@ -96,7 +98,7 @@ export function ferramentasDaConta({
   const contextoDoRascunho = async () => ({ org, usuario, requestId, db: await createClient() });
   let visiveis: ReturnType<typeof destinos> | undefined;
   let pedidosDePlano = 0;
-  const ajustesAvulsos = new Map<number, Plano>();
+  const ajustesAvulsos = new Map<number, Plano | Plano[]>();
   const objetivosPreparados = new Map<number, Plano[]>();
   function registrarImpedimento(estado: string, motivo: string, fonte = "agenda_e_canais") {
     const resultado = { estado, motivo };
@@ -181,7 +183,7 @@ export function ferramentasDaConta({
     }),
     consultar_gestao_da_empresa: tool({
       description:
-        "Consulta contagem de negócios, previsão de vendas, totais do Radar, membros e convites da equipe, pedidos de privacidade em aberto, contatos novos por anúncio de primeiro toque no intervalo de datas inclusivas da empresa, setores da equipe, situação da conexão Nuvemshop ou recursos opcionais pelo nome. Retorna o recorte da tela.",
+        "Consulta conversão por funil e período (de e ate inclusivos ou ambos null), versões de agente e diferenças da publicada (numero null para a mais recente), contagem de negócios, previsão de vendas, totais do Radar, membros e convites da equipe, pedidos de privacidade em aberto, contatos novos por anúncio de primeiro toque no intervalo de datas inclusivas da empresa, setores da equipe, situação da conexão Nuvemshop ou recursos opcionais pelo nome. Retorna o recorte da tela.",
       inputSchema: z.strictObject({ pedido: leituraDeGestao }),
       execute: async ({ pedido }) => {
         try {
@@ -792,6 +794,29 @@ export function ferramentasDaConta({
               }
             },
           }),
+          revisar_operacao: tool({
+            description:
+              "Revisa alterações independentes. Para pausar ou reativar captação use nome e entrada de consultar_operacao_ia (fonte entradas). Para editar negócio aberto consulte consultar_rotina_do_negocio com os mesmos negocio, pessoa e regra null. Valor único em centavos na moeda consultada, fechamento previsto AAAA-MM-DD. Preencha com null cada campo a preservar. Agrupe os campos do mesmo negócio em uma ação.",
+            inputSchema: pedidosDeOperacao,
+            execute: async ({ acoes }) => {
+              const ordem = ++pedidosDePlano;
+              try {
+                const planos = await proporOperacoes(
+                  await contextoDoRascunho(),
+                  acoes,
+                  fontesDaOperacao.entradas,
+                  negociosConsultados,
+                );
+                ajustesAvulsos.set(ordem, planos);
+                fontes.add("operacoes_da_conta");
+                return { estado: "aguardando_confirmacao", quantidade: planos.length };
+              } catch (e) {
+                if (!(e instanceof Impedimento)) throw e;
+                pedir(e.message);
+                return { estado: "precisa_de_revisao" };
+              }
+            },
+          }),
           revisar_etapa_do_funil: tool({
             description:
               "Acrescente ao final, renomeie ou arquive uma etapa aberta vazia de funil existente. Consulte o funil e use nomes exatos. Não move negócios.",
@@ -998,7 +1023,7 @@ export function ferramentasDaConta({
       if (pedidosDePlano !== ajustesAvulsos.size + objetivosPreparados.size)
         throw new Impedimento("Qual mudança você quer revisar primeiro?");
       const base = reunirGrupos(objetivosPreparados);
-      const ajustes = [...ajustesAvulsos].sort(([a], [b]) => a - b).map(([, p]) => p);
+      const ajustes = [...ajustesAvulsos].sort(([a], [b]) => a - b).flatMap(([, p]) => p);
       const grupos =
         ajustes.length === 1 && !base.length
           ? ajustes

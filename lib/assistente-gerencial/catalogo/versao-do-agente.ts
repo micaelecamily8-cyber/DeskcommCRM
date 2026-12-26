@@ -9,7 +9,7 @@ import { reciboDaOperacao } from "../recibo-do-operador";
 import { Impedimento, mudou, unico, type ContextoPlano } from "./preparar-plano";
 import type { Versao } from "./mudancas-schema";
 
-async function ler(c: ContextoPlano, pedido: Versao["pedido"]) {
+async function ler(c: ContextoPlano, pedido: Pick<Versao["pedido"], "agente">) {
   const a = await requireRole("admin", { requestId: c.requestId, resource: "ai_agents" });
   if (!a.ok || a.org.orgId !== c.org || a.user.id !== c.usuario)
     throw new Impedimento("Sem permissão para esta operação.");
@@ -166,4 +166,44 @@ export async function conferirVersao(c: ContextoPlano, p: Versao) {
   )
     throw new Impedimento(mudou);
   return recibo;
+}
+
+/** A conversa recebe apenas os aspectos alterados, nunca textos, credenciais ou identificadores internos. */
+export async function compararVersoes(c: ContextoPlano, nome: string, numero: number | null) {
+  const { agente, lista, publicada } = await ler(c, { agente: nome });
+  const alvo = numero === null ? lista[0] : lista.find((v) => v.version_number === numero);
+  if (numero !== null && !alvo) throw new Impedimento("Não encontrei essa versão do agente.");
+  const diferencas: string[] = [];
+  if (alvo && publicada && alvo.id !== publicada.id) {
+    const [a, b] = await Promise.all([
+      conteudo(c, agente.id, publicada.id),
+      conteudo(c, agente.id, alvo.id),
+    ]);
+    for (const [campo, rotulo] of [
+      ["system_prompt", "instruções"],
+      ["model", "modelo"],
+      ["provider", "provedor"],
+      ["tool_ids", "ferramentas"],
+      ["channel_session_id", "canal"],
+      ["knowledge_source_ids", "materiais"],
+      ["pipeline_ids", "funis"],
+      ["handoff_tool_enabled", "repasse"],
+      ["max_steps", "limite de passos"],
+      ["followup", "acompanhamento"],
+    ] as const) {
+      if (JSON.stringify(a[campo]) !== JSON.stringify(b[campo])) diferencas.push(rotulo);
+    }
+  }
+  return {
+    agente: nome,
+    pausado: !!agente.paused_at,
+    publicada: publicada?.version_number ?? null,
+    consultada: alvo?.version_number ?? null,
+    situacao: alvo?.status ?? null,
+    escopo:
+      "Comparação parcial de instruções, modelo, provedor, ferramentas, canal, materiais, funis, repasse, limite de passos e acompanhamento.",
+    alteracoes_verificadas: alvo && publicada ? diferencas : null,
+    ultimas: lista.slice(0, 10).map((x) => ({ numero: x.version_number, situacao: x.status })),
+    parcial: lista.length > 10,
+  };
 }

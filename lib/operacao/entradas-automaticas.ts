@@ -274,9 +274,25 @@ export async function definirEntradaAtiva(
   deps: DepsDaOperacao,
   input: { id: string; ativa: boolean },
 ): Promise<FonteVisivel> {
+  return semSegredo(await atualizarEstado(deps, { id: input.id, ativa: input.ativa }));
+}
+
+/** Na revisão só a versão aprovada pode mudar. Não devolve endereço nem credenciais. */
+export async function definirEntradaRevisada(
+  deps: DepsDaOperacao,
+  input: { id: string; ativa: boolean; versao: string },
+): Promise<void> {
+  if (!input.versao) throw new ApiError(409, "conflict", undefined, deps.requestId, "A entrada mudou.");
+  await atualizarEstado(deps, input);
+}
+
+async function atualizarEstado(
+  deps: DepsDaOperacao,
+  input: { id: string; ativa: boolean; versao?: string },
+) {
   const antes = await fonteDaOrg(deps, input.id);
 
-  const { data: updated, error } = await deps.supabase
+  const edicao = deps.supabase
     .from("webhook_sources")
     .update({
       is_active: input.ativa,
@@ -284,9 +300,11 @@ export async function definirEntradaAtiva(
       ...autoriaDaMudanca(deps.actor),
     })
     .eq("id", input.id)
-    .eq("organization_id", deps.organizationId)
-    .select(COLUNAS)
-    .single();
+    .eq("organization_id", deps.organizationId);
+  if (input.versao) edicao.eq("updated_at", input.versao).eq("is_active", !input.ativa);
+  const { data: updated, error } = await edicao.select(input.versao ? "id" : COLUNAS).single();
+  if (input.versao && error?.code === "PGRST116")
+    throw new ApiError(409, "conflict", undefined, deps.requestId, "A entrada mudou.");
   if (error || !updated) {
     throw new ApiError(
       500,
@@ -312,7 +330,7 @@ export async function definirEntradaAtiva(
     },
   });
 
-  return semSegredo(updated as unknown as Record<string, unknown>);
+  return updated as unknown as Record<string, unknown>;
 }
 
 export interface RecebimentoDaEntrada {

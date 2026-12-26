@@ -1,4 +1,12 @@
 import "server-only";
+import { compararVersoes } from "./versao-do-agente";
+import { buscarFunilAtivo } from "./preparar-plano";
+import {
+  carregarFunilDaOrganizacao,
+  JANELA_PADRAO_DO_FUNIL_MS,
+} from "@/lib/metrics/funil-da-organizacao";
+import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
+import { TETO_DO_RELATORIO_POR_MINUTO } from "@/lib/mcp/tools/relatorios";
 import { requireRole } from "@/lib/auth/require-role";
 import { isConfigured as lojaConfigurada } from "@/lib/nuvemshop/config";
 import { NextRequest } from "next/server";
@@ -15,6 +23,8 @@ import { indicadoresDoOperador } from "./indicadores-do-operador";
 import { consultarEquipe, consultarPrivacidade } from "./equipe-e-privacidade";
 
 export const nomesDaGestao = {
+  conversao: "Desempenho",
+  versoes_agente: "Agentes",
   contagem_de_negocios: "Abrir funil",
   previsao: "Abrir funil",
   risco: "Radar",
@@ -27,6 +37,8 @@ export const nomesDaGestao = {
 } satisfies Record<z.infer<typeof leituraDeGestao>["area"], string>;
 
 const telas = {
+  conversao: "/app/metrics",
+  versoes_agente: "/app/ai/agents",
   contagem_de_negocios: "/app/kanban",
   previsao: "/app/kanban",
   risco: "/app/radar",
@@ -52,6 +64,8 @@ export async function consultarGestao(
 ) {
   const tela = telas[p.area];
   if (!visiveis.includes(tela)) throw new Impedimento("Sem permissão para esta operação.");
+  if (p.area === "versoes_agente")
+    return { tela, ...(await compararVersoes(c, p.agente, p.numero)) };
   if (p.area === "previsao" || p.area === "contagem_de_negocios" || p.area === "risco")
     return { tela, ...(await indicadoresDoOperador(c, p)) };
   if (p.area === "equipe") return { tela, ...(await consultarEquipe(c, p.nome)) };
@@ -125,6 +139,61 @@ export async function consultarGestao(
     .single()
     .throwOnError();
   const fuso = fusoUtilizavel(data.timezone);
+  if (p.area === "conversao") {
+    if (!visiveis.includes("/app/kanban"))
+      throw new Impedimento("Sem permissão para esta operação.");
+    await acesso(c, "crm_leads");
+    const agora = Date.now();
+    const periodo =
+      p.de === null && p.ate === null
+        ? {
+            janela: {
+              from: new Date(agora - JANELA_PADRAO_DO_FUNIL_MS).toISOString(),
+              to: new Date(agora).toISOString(),
+            },
+          }
+        : janelaDoDesempenho({ de: p.de ?? "", ate: p.ate ?? "" }, fuso);
+    if (!("janela" in periodo)) throw new Impedimento("Informe um período válido de até 90 dias.");
+    const funil = p.funil ? await buscarFunilAtivo(c, p.funil) : null;
+    const limite = await checkRateLimit(
+      "mcp:tool:crm_get_funnel_report:" + c.org,
+      TETO_DO_RELATORIO_POR_MINUTO,
+      60,
+    );
+    if (!limite.allowed) throw new Impedimento("Aguarde um minuto para consultar outro relatório.");
+    const janela = periodo.janela;
+    const r = await carregarFunilDaOrganizacao(c.db, {
+      organizationId: c.org,
+      de: janela.from,
+      ate: janela.to,
+      ...(funil && { pipelineId: funil.id }),
+    });
+    if (!r.ok) throw new Impedimento("Não foi possível conferir o relatório do funil.");
+    const { criados, ganhos, truncado } = r.criadosNaJanela;
+    const etapas = r.relatorio.conversao.etapas;
+    return {
+      tela,
+      janela,
+      fuso,
+      funil: funil?.name ?? null,
+      base: "Negócios criados no período que estão ganhos hoje. Os abertos ainda podem converter.",
+      parcial: truncado,
+      criados: truncado ? null : criados,
+      ganhos: truncado ? null : ganhos,
+      taxa: truncado || !criados ? null : ganhos / criados,
+      etapas_parciais: r.relatorio.truncado || etapas.length > 30,
+      etapas: r.relatorio.truncado
+        ? []
+        : etapas.slice(0, 30).map((x) => ({
+            funil: x.funil,
+            etapa: x.etapa.nome,
+            proxima: x.proxima?.nome,
+            entraram: x.entraram,
+            passaram: x.passaram,
+            taxa: x.taxa,
+          })),
+    };
+  }
   const j = janelaDoDesempenho(p, fuso);
   if (!("janela" in j)) throw new Impedimento("Informe um período válido de até 90 dias.");
   const url = new URL("http://localhost/api/v1/metrics/contatos-novos");

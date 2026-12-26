@@ -1,4 +1,27 @@
 export const TEXTOS_PLANOS_DO_OPERADOR = {
+  "Editar título, valor ou previsão de fechamento do negócio": {
+    en: "Edit deal title, value or expected close date",
+    es: "Editar título, valor o cierre previsto del negocio",
+  },
+  "Pausar ou reativar entrada de contatos": {
+    en: "Pause or resume contact intake",
+    es: "Pausar o reactivar entrada de contactos",
+  },
+  "Fechamento previsto": { en: "Expected close date", es: "Cierre previsto" },
+  "Valor do negócio": { en: "Deal value", es: "Valor del negocio" },
+  "Novo título": { en: "New title", es: "Nuevo título" },
+  "Esta entrada autoriza a IA a atender novos contatos.": {
+    en: "AI can respond to new contacts from this source.",
+    es: "Esta entrada autoriza a la IA a atender nuevos contactos.",
+  },
+  "Pausar o recebimento de novos contatos agora": {
+    en: "Pause new contact intake now",
+    es: "Pausar la entrada de nuevos contactos ahora",
+  },
+  "Reativar a entrada de contatos agora": {
+    en: "Resume contact intake now",
+    es: "Reactivar la entrada de contactos ahora",
+  },
   "Ainda não consegui conferir todo o pedido. Nenhuma nova ação foi executada.": {
     en: "I couldn't verify the entire request yet. No new action was taken.",
     es: "Aún no pude comprobar todo el pedido. No se ejecutó ninguna acción nueva.",
