@@ -1,4 +1,4 @@
-name: Homologação isolada do assistente e2b8d6095f
+name: Homologação isolada do assistente 529c991e7b
 
 on:
   push:
@@ -24,12 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: e2b8d6095fc96873a9c108dff7e0672be70517b0
+          ref: 529c991e7b08a42059788dd2ccb2488f09596519
           persist-credentials: false
       - name: Conferir a versão e a árvore do pacote
         run: |
-          test "$(git rev-parse HEAD)" = e2b8d6095fc96873a9c108dff7e0672be70517b0
-          test "$(git rev-parse HEAD^{tree})" = 09144d9dc47f6daddc97b14ee5280d436fda6a4e
+          test "$(git rev-parse HEAD)" = 529c991e7b08a42059788dd2ccb2488f09596519
+          test "$(git rev-parse HEAD^{tree})" = e1b4fcf3a127337ad476da95c7bc1246bc651364
           echo "da9f3040afc06f1ec5c7638753e0743dddbefe3fa03f1ce0eb39a6a8498852bc  supabase/baseline.sql" | sha256sum -c -
       - uses: ./.github/actions/preparar-node
       - name: Testes de produto

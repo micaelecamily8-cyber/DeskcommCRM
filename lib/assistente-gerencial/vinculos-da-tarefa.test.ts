@@ -42,11 +42,11 @@ it("exclui pessoais e procura negócios apenas entre contatos visíveis da empre
   expect(q.eq).toHaveBeenCalledWith("contato.is_anonymized", false);
   expect(q.is).toHaveBeenCalledWith("contato.is_merged_into", null);
   expect(q.like).toHaveBeenCalledWith("contato.busca_sem_acento", "*ana*");
-  expect(q.select).toHaveBeenCalledWith(expect.stringContaining("contact_id!inner"));
+  expect(q.select).toHaveBeenCalledWith("id,title,contato:contact_id!inner(id,name,display_name)");
   expect(q.eq).toHaveBeenCalledWith("status", "open");
 });
 
-it("recusa nome técnico na revisão e exibe o nome da agenda à equipe", async () => {
+it("recusa nome técnico e apelido privado na revisão, aceitando o nome do perfil", async () => {
   const contato = { id: "a", name: null, display_name: "12345@s.whatsapp.net" };
   const q = {
     select: vi.fn().mockReturnThis(),
@@ -57,7 +57,10 @@ it("recusa nome técnico na revisão e exibe o nome da agenda à equipe", async 
     limit: vi
       .fn()
       .mockResolvedValueOnce({ data: [contato] })
-      .mockResolvedValueOnce({ data: [{ ...contato, address_book_name: "Ana" }] }),
+      .mockResolvedValueOnce({ data: [{ ...contato, address_book_name: "Apelido privado" }] })
+      .mockResolvedValueOnce({
+        data: [{ ...contato, display_name: "Ana", address_book_name: "Apelido privado" }],
+      }),
   };
   vi.mocked(createClient).mockResolvedValue({ from: () => q } as never);
   const consulta = () =>
@@ -65,5 +68,7 @@ it("recusa nome técnico na revisão e exibe o nome da agenda à equipe", async 
       busca: { contato: "Ana", com_negocio: false, titulo_negocio: null },
     });
   expect(await consulta()).toHaveProperty("erro");
+  expect(await consulta()).toHaveProperty("erro");
+  expect(q.select).toHaveBeenCalledWith("id,name,display_name");
   expect(await consulta()).toMatchObject({ opcoes: [{ contato: "Ana", contact_id: "a" }] });
 });

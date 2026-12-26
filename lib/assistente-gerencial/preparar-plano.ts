@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { instanteDe, partesNoFuso } from "@/lib/agenda/fuso";
-import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { requireRole } from "@/lib/auth/require-role";
 import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -58,7 +58,7 @@ export async function selecionar(
   function busca() {
     return c.db
       .from("contacts")
-      .select("id,name,display_name,address_book_name,updated_at")
+      .select("id,name,display_name,updated_at")
       .eq("organization_id", c.org)
       .eq("is_personal", false)
       .eq("is_anonymized", false)
@@ -70,7 +70,7 @@ export async function selecionar(
       // Igualdade de nome sem curinga. Nunca escolher o primeiro homônimo.
       const { data } = await busca().ilike("name", termo(nome)).limit(2).throwOnError();
       const alvo = unico(data, "Não identifiquei um único contato. Confira o nome no cadastro.");
-      alvos.push({ id: alvo.id, nome: rotuloParaAEquipe(alvo, () => ""), versao: alvo.updated_at });
+      alvos.push({ id: alvo.id, nome: nomeDoContato(alvo) ?? "", versao: alvo.updated_at });
     }
   } else {
     let consulta = busca().contains("tags", [grupo.etiqueta]);
@@ -85,7 +85,7 @@ export async function selecionar(
     for (const p of data)
       alvos.push({
         id: p.id,
-        nome: rotuloParaAEquipe(p, () => ""),
+        nome: nomeDoContato(p) ?? "",
         versao: p.updated_at,
       });
   }

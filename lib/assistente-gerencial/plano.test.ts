@@ -279,7 +279,7 @@ it("reaproveita o negócio e recupera uma tarefa sem repetir o POST só se a rel
   expect(criar).toHaveBeenCalledTimes(1);
 });
 
-it("usa o rótulo da equipe para a etiqueta e recusa um alvo só com identificador técnico", async () => {
+it("seleção por etiqueta usa o nome do perfil e recusa apelido privado ou identificador técnico", async () => {
   const {
     tabelas: { contacts },
   } = ambiente();
@@ -289,9 +289,15 @@ it("usa o rótulo da equipe para a etiqueta e recusa um alvo só com identificad
   };
   const semNome = { ...pessoa, name: null, display_name: "12345@s.whatsapp.net" };
   contacts.throwOnError
-    .mockResolvedValueOnce({ data: [{ ...semNome, address_book_name: "Alba" }] })
+    .mockResolvedValueOnce({
+      data: [{ ...semNome, display_name: "Alba", address_book_name: "Apelido privado" }],
+    })
+    .mockResolvedValueOnce({ data: [{ ...semNome, address_book_name: "Apelido privado" }] })
     .mockResolvedValueOnce({ data: [semNome] });
   const p = await revisao(pedido);
   expect(p.dados.passos[0]).toMatchObject({ contato: { nome: "Alba" } });
+  expect(JSON.stringify(p)).not.toContain("Apelido privado");
   expect((await propor(pedido)).plano).toBeUndefined();
+  expect((await propor(pedido)).plano).toBeUndefined();
+  expect(contacts.select).toHaveBeenCalledWith("id,name,display_name,updated_at");
 });
