@@ -49,7 +49,7 @@ export async function conferirLembrete(
     if (!tarefa.due_date) return { preferencias, situacao: tarefa.status, estado: "sem_prazo" };
 
     const agora = new Date();
-    const data = relogio(fuso);
+    const data = relogio(fuso, acesso.user.idioma);
     const prazo = new Date(tarefa.due_date);
     const emAberto = tarefa.status === "pending" || tarefa.status === "in_progress";
     const leitura = {
