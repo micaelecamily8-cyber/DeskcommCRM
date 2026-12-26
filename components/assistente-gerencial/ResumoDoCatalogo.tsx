@@ -614,6 +614,48 @@ export function ResumoDoCatalogo({
         </p>
       </div>
     );
+  if (p.tipo === "configurar_atendimento") {
+    const e = p.efeito;
+    if ("canal" in e)
+      return (
+        <div className="wrap-anywhere">
+          <strong>{e.canal}</strong>
+          <p>
+            {e.acao === "incluir_excecao"
+              ? t("Ignorar este trecho para a pausa da IA")
+              : t("Remover esta exceção de pausa")}
+          </p>
+          <blockquote className="whitespace-pre-wrap">{e.trecho}</blockquote>
+          <p>{t("A regra vale até quando uma pessoa digita o trecho no aparelho.")}</p>
+          <p>
+            {t("Exceções após a mudança")} · {e.quantidade}
+          </p>
+        </div>
+      );
+    return (
+      <div className="wrap-anywhere">
+        <strong>{e.titulo}</strong>
+        <p>
+          {e.acao === "criar_resposta"
+            ? t("Criar resposta rápida sem enviar")
+            : t("Editar resposta rápida sem enviar")}{" "}
+          · {e.escopo === "equipe" ? t("Toda a equipe") : t("Só para mim")}
+        </p>
+        {e.acao === "editar_resposta" && e.texto !== null && (
+          <p className="whitespace-pre-wrap line-through">{e.anterior}</p>
+        )}
+        {e.texto !== null && <blockquote className="whitespace-pre-wrap">{e.texto}</blockquote>}
+        {e.atalho && (
+          <p>
+            {t("Atalho")} · {e.atalho}
+          </p>
+        )}
+        {e.barra !== null && (
+          <p>{e.barra ? t("Mostrar na barra da Inbox") : t("Ocultar da barra da Inbox")}</p>
+        )}
+      </div>
+    );
+  }
   if (p.tipo === "operacao_revisada") {
     const e = p.efeito;
     if (e.acao === "estado_entrada")
@@ -943,6 +985,8 @@ export function ResumoDoCatalogo({
 }
 
 export function destinoDoCatalogo(p: Passo, id: string) {
+  if (p.tipo === "configurar_atendimento")
+    return "canal" in p.efeito ? "/app/connections" : "/app/templates";
   if (p.tipo === "operacao_revisada")
     return p.efeito.acao === "estado_entrada" ? "/app/webhooks" : "/app/leads/" + p.id;
   if (p.tipo === "etapa_do_funil") return "/app/kanban";

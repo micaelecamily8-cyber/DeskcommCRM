@@ -1,3 +1,4 @@
+import { ajustesDeAtendimento } from "./atendimento-revisado-schema";
 import { z } from "zod";
 const nome = z.string().trim().min(1).max(200);
 const alteracao = z.strictObject({
@@ -15,7 +16,13 @@ const alteracao = z.strictObject({
 const estado = z.strictObject({ acao: z.literal("estado_entrada"), nome, ativa: z.boolean() });
 export const pedidosDeOperacao = z.strictObject({
   acoes: z
-    .array(z.discriminatedUnion("acao", [alteracao, estado.extend({ entrada: z.uuid() })]))
+    .array(
+      z.discriminatedUnion("acao", [
+        ...ajustesDeAtendimento,
+        alteracao,
+        estado.extend({ entrada: z.uuid() }),
+      ]),
+    )
     .min(1)
     .max(8),
 });

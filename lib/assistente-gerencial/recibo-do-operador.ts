@@ -14,6 +14,8 @@ export async function reciboDaOperacao(
     | "calendar_appointment"
     | "agent_case"
     | "conversation"
+    | "channel_session"
+    | "message_template"
     | "webhook_source"
     | "crm_lead"
     | "crm_tasks"

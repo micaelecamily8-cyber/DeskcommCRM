@@ -84,6 +84,10 @@ function alvoDoAjuste(p: Plano["dados"]["passos"][number]) {
       ].join("/");
     case "negocio":
       return p.existente ? "responsavel_do_negocio/" + p.existente.id : undefined;
+    case "configurar_atendimento":
+      return "canal" in p.efeito
+        ? "canal/" + p.id
+        : "resposta/" + p.efeito.escopo + "/" + normal(p.efeito.titulo);
     case "operacao_revisada":
       return (
         (p.efeito.acao === "editar_negocio" ? "responsavel_do_negocio" : "entrada") + "/" + p.id
@@ -108,8 +112,10 @@ function alvoDoAjuste(p: Plano["dados"]["passos"][number]) {
 
 export function incluirAjustesRevisados(base: Plano[], ajustes: Plano[], objetivo?: string) {
   const grupos = [...base];
+  const atalhos = new Set<string>();
   const alvos = new Set(base.flatMap((g) => g.dados.passos.map(alvoDoAjuste)).filter(Boolean));
   const independente = (p: Plano["dados"]["passos"][number]) =>
+    p.tipo === "configurar_atendimento" ||
     p.tipo === "operacao_revisada" ||
     p.tipo === "etapa_do_funil" ||
     p.tipo === "versao_do_agente" ||
@@ -124,6 +130,18 @@ export function incluirAjustesRevisados(base: Plano[], ajustes: Plano[], objetiv
     p.tipo === "desfecho";
   for (const revisao of ajustes) {
     for (const passo of revisao.dados.passos) {
+      if (
+        passo.tipo === "configurar_atendimento" &&
+        passo.efeito.acao === "criar_resposta" &&
+        passo.efeito.atalho
+      ) {
+        const atalho = normal(passo.efeito.atalho);
+        if (atalhos.has(atalho))
+          throw new Impedimento(
+            "Duas respostas usam o mesmo atalho. Escolha um atalho para cada resposta.",
+          );
+        atalhos.add(atalho);
+      }
       const alvo = alvoDoAjuste(passo);
       if (!alvo || alvos.has(alvo)) throw new Impedimento("Há passos repetidos. Revise o pedido.");
       alvos.add(alvo);

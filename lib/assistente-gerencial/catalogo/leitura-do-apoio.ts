@@ -1,4 +1,5 @@
 import "server-only";
+import { turnosDaConversa } from "./turnos-da-conversa";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { randomUUID } from "node:crypto";
 import { acesso, Impedimento, mudou, termo, type ContextoPlano } from "./preparar-plano";
@@ -236,6 +237,7 @@ export async function consultarApoio(
       ultima_saida: v.last_outbound_at,
     };
   }
+  if (q.fonte === "turnos_da_ia") return turnosDaConversa(c, id, v.contact_id);
   if (q.fonte === "historico") {
     await acesso(c, "messages");
     const { data } = await c.db

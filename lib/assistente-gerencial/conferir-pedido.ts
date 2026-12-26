@@ -58,6 +58,19 @@ function descrever(p: Passo, texto: string) {
         : undefined,
   };
   switch (a.tipo) {
+    case "configurar_atendimento": {
+      const e = a.efeito;
+      return "canal" in e
+        ? { tipo: e.acao, canal: citado(e.canal), trecho: citado(e.trecho) }
+        : {
+            tipo: e.acao,
+            titulo: citado(e.titulo),
+            texto: citado(e.texto),
+            escopo: e.escopo,
+            barra: e.barra,
+            atalho: citado(e.atalho),
+          };
+    }
     case "operacao_revisada": {
       const e = a.efeito;
       return e.acao === "estado_entrada"

@@ -18,12 +18,14 @@ import {
   negado,
   type RegistrosConsultados,
 } from "./leitura-do-registro";
+import { consultarAtendimento, type ConsultasDeAtendimento } from "./atendimento-revisado";
 import { chaveDoPasso } from "../assinatura-do-plano";
 import type { ConsultaOperacao, PassoOperacao } from "./operacao-ia-schema";
 type Fluxo = Extract<PassoOperacao["efeito"], { acao: "iniciar_fluxo" }>["fluxo"];
 export function fontesOperacao(registros: RegistrosConsultados) {
   return {
     registros,
+    atendimento: new Map() as ConsultasDeAtendimento,
     entradas: new Map<string, { id: string; versao: string }>(),
     regras: new Map<string, string>(),
     fluxos: new Map<string, Fluxo>(),
@@ -32,6 +34,8 @@ export function fontesOperacao(registros: RegistrosConsultados) {
 }
 export type FontesOperacao = ReturnType<typeof fontesOperacao>;
 export const telaOperacao = {
+  respostas_rapidas: "/app/templates",
+  avisos_do_aparelho: "/app/connections",
   canais: "/app/connections",
   entradas: "/app/webhooks",
   recebimentos: "/app/webhooks",
@@ -77,6 +81,9 @@ export async function consultarOperacao(
     requestId: c.requestId,
   };
   switch (q.fonte) {
+    case "respostas_rapidas":
+    case "avisos_do_aparelho":
+      return consultarAtendimento(c, q, f.atendimento);
     case "canais": {
       await acesso(c, "channel_sessions");
       const base = () =>

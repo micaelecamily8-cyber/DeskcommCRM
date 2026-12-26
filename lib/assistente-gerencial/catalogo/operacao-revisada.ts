@@ -1,4 +1,6 @@
 import "server-only";
+import { prepararAtendimento, type ConsultasDeAtendimento } from "./atendimento-revisado";
+import type { PassoAtendimento } from "./atendimento-revisado-schema";
 import { randomUUID } from "node:crypto";
 import { updateLeadHandler } from "@/app/api/v1/leads/_handler";
 import { updateLeadSchema } from "@/lib/schemas/leads";
@@ -67,14 +69,18 @@ export async function proporOperacoes(
   pedidos: PedidoDeOperacao[],
   entradas: ReadonlyMap<string, { id: string; versao: string }>,
   negocios: ReadonlyMap<string, string>,
+  consultas: ConsultasDeAtendimento = new Map(),
+  mensagem = "",
 ) {
   const ids = new Set((await catalogoDoOperador(c)).map((o) => o.id));
   const planos = [];
   for (const q of pedidos) {
     if (!ids.has(q.acao)) throw new Impedimento("Sem permissão para esta operação.");
     const base = { tipo: "operacao_revisada" as const, operacao: randomUUID() };
-    let passo: OperacaoRevisada;
-    if (q.acao === "estado_entrada") {
+    let passo: OperacaoRevisada | PassoAtendimento;
+    if (q.acao !== "estado_entrada" && q.acao !== "editar_negocio")
+      passo = await prepararAtendimento(c, q, consultas, mensagem);
+    else if (q.acao === "estado_entrada") {
       const referencia = entradas.get(q.entrada);
       if (!referencia) throw new Impedimento("Consulte primeiro a lista de entradas.");
       const x = await entrada(c, q.nome);

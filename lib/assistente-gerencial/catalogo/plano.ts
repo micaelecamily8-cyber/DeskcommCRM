@@ -9,6 +9,7 @@ import { passoAmigo, passoClinico } from "./clinica-schema";
 import { passoDeSetor } from "./gestao-da-empresa-schema";
 import { passoDocumento, passoDiagnostico } from "./oportunidade-schema";
 import { passoEditarTarefa } from "./tarefas-da-equipe-schema";
+import { passoAtendimento } from "./atendimento-revisado-schema";
 import { passoOperacaoRevisada } from "./operacao-revisada-schema";
 import { passoEtapa, passoVersao } from "./mudancas-schema";
 import { passoResponsavelDoNegocio } from "./responsavel-do-negocio-schema";
@@ -343,6 +344,7 @@ export const passo = z.discriminatedUnion("tipo", [
   passoResponsavel,
   passoAgenda,
   passoDesfecho,
+  passoAtendimento,
   passoOperacaoRevisada,
   passoEtapa,
   passoVersao,

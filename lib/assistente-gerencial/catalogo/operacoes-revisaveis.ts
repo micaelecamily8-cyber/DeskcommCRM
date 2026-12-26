@@ -2,6 +2,38 @@ import { operacoes as porContato } from "../operacoes-revisaveis";
 export const operacoes = [
   ...porContato,
   {
+    id: "criar_resposta",
+    nome: "Criar resposta rápida sem enviar",
+    mcp: null,
+    papel: "manager",
+    tela: "/app/templates",
+    rota: "POST /api/v1/message-templates",
+  },
+  {
+    id: "editar_resposta",
+    nome: "Editar resposta rápida sem enviar",
+    mcp: null,
+    papel: "manager",
+    tela: "/app/templates",
+    rota: "PATCH /api/v1/message-templates/[id]",
+  },
+  {
+    id: "incluir_excecao",
+    nome: "Ignorar um aviso do aparelho para a pausa da IA",
+    mcp: "crm_set_ignored_device_messages",
+    papel: "admin",
+    tela: "/app/connections",
+    rota: null,
+  },
+  {
+    id: "remover_excecao",
+    nome: "Remover uma exceção de pausa da IA",
+    mcp: "crm_set_ignored_device_messages",
+    papel: "admin",
+    tela: "/app/connections",
+    rota: null,
+  },
+  {
     id: "estado_entrada",
     nome: "Pausar ou reativar entrada de contatos",
     mcp: "crm_set_webhook_source_active",
@@ -556,6 +588,10 @@ export type Operacao = (typeof operacoes)[number]["id"];
 
 // A IA recebe o nome da ferramenta de preparação junto de cada operação visível.
 export const preparacao = {
+  criar_resposta: "revisar_operacao",
+  editar_resposta: "revisar_operacao",
+  incluir_excecao: "revisar_operacao",
+  remover_excecao: "revisar_operacao",
   estado_entrada: "revisar_operacao",
   editar_negocio: "revisar_operacao",
   testar_agente: "preparar_agente",

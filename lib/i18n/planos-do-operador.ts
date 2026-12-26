@@ -1,4 +1,39 @@
 export const TEXTOS_PLANOS_DO_OPERADOR = {
+  "Ocultar da barra da Inbox": {
+    en: "Hide from the Inbox bar",
+    es: "Ocultar de la barra de la bandeja",
+  },
+  "Mostrar na barra da Inbox": {
+    en: "Show in the Inbox bar",
+    es: "Mostrar en la barra de la bandeja",
+  },
+  Atalho: { en: "Shortcut", es: "Atajo" },
+  "Só para mim": { en: "Only me", es: "Solo para mí" },
+  "Toda a equipe": { en: "Entire team", es: "Todo el equipo" },
+  "Exceções após a mudança": {
+    en: "Exceptions after the change",
+    es: "Excepciones después del cambio",
+  },
+  "A regra vale até quando uma pessoa digita o trecho no aparelho.": {
+    en: "The rule also applies when a person types the phrase on the device.",
+    es: "La regla también se aplica cuando una persona escribe la frase en el dispositivo.",
+  },
+  "Remover esta exceção de pausa": {
+    en: "Remove this pause exception",
+    es: "Quitar esta excepción de pausa",
+  },
+  "Ignorar este trecho para a pausa da IA": {
+    en: "Skip AI pauses for this phrase",
+    es: "Omitir pausas de IA para esta frase",
+  },
+  "Editar resposta rápida sem enviar": {
+    en: "Edit quick reply without sending",
+    es: "Editar respuesta rápida sin enviar",
+  },
+  "Criar resposta rápida sem enviar": {
+    en: "Create quick reply without sending",
+    es: "Crear respuesta rápida sin enviar",
+  },
   "Editar título, valor ou previsão de fechamento do negócio": {
     en: "Edit deal title, value or expected close date",
     es: "Editar título, valor o cierre previsto del negocio",

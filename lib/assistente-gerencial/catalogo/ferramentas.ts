@@ -129,7 +129,7 @@ export function ferramentasDaConta({
   const ferramentas = {
     consultar_clinica: tool({
       description:
-        "Confere configuração, catálogo, convênios, profissionais, calendário, cadastro, médicos do paciente, consultas e horários livres. Não reserva. Use null nos filtros de catálogo desconhecidos.",
+        "Agenda geral e aniversariantes do Amigo são exclusivos de pessoas. Confere configuração, catálogo, convênios, profissionais, calendário, cadastro, médicos do paciente, consultas e horários livres. Não reserva. Use null nos filtros de catálogo desconhecidos.",
       inputSchema: z.strictObject({
         pedido: z.discriminatedUnion("acao", [...consultaClinica.options, ...leiturasDaClinica]),
       }),
@@ -352,7 +352,7 @@ export function ferramentasDaConta({
     }),
     consultar_operacao_ia: tool({
       description:
-        "Confere canais, formulários, regras e disparos, melhorias, materiais, acervo por agente, acompanhamentos publicados e retornos de uma ficha.",
+        "Consulta respostas_rapidas por título exato (null lista) e escopo, avisos_do_aparelho pelo nome do canal com exemplo ou null, canais, formulários, regras e disparos, melhorias, materiais, acervo por agente, acompanhamentos publicados e retornos de uma ficha.",
       inputSchema: z.strictObject({ consulta: consultaOperacao }),
       execute: async ({ consulta }) => {
         try {
@@ -366,15 +366,17 @@ export function ferramentasDaConta({
           );
           referencia({
             nome:
-              tela === "/app/webhooks"
-                ? "Webhooks"
-                : tela === "/app/connections"
-                  ? "Conexões"
-                  : tela === "/app/ai/evolution"
-                    ? "Evolução da IA"
-                    : tela === "/app/ai/followups"
-                      ? "Follow-ups"
-                      : "Conhecimento",
+              tela === "/app/templates"
+                ? "Respostas rápidas"
+                : tela === "/app/webhooks"
+                  ? "Webhooks"
+                  : tela === "/app/connections"
+                    ? "Conexões"
+                    : tela === "/app/ai/evolution"
+                      ? "Evolução da IA"
+                      : tela === "/app/ai/followups"
+                        ? "Follow-ups"
+                        : "Conhecimento",
             href: tela,
           });
           fontes.add("configuracao_de_ia");
@@ -392,7 +394,7 @@ export function ferramentasDaConta({
     }),
     consultar_atendimento: tool({
       description:
-        "Consulta conversas, histórico, casos, fila, equipe disponível e respostas rápidas sem enviar mensagens.",
+        "Para diagnosticar quais ferramentas da IA falharam ou foram bloqueadas use turnos_da_ia com conversa selecionada ou previamente consultada. Consulta conversas, histórico, casos, fila, equipe disponível e respostas rápidas sem enviar mensagens.",
       inputSchema: z.strictObject({ consulta: consultaAtendimento }),
       execute: async ({ consulta }) => {
         try {
@@ -796,7 +798,7 @@ export function ferramentasDaConta({
           }),
           revisar_operacao: tool({
             description:
-              "Revisa alterações independentes. Para pausar ou reativar captação use nome e entrada de consultar_operacao_ia (fonte entradas). Para editar negócio aberto consulte consultar_rotina_do_negocio com os mesmos negocio, pessoa e regra null. Valor único em centavos na moeda consultada, fechamento previsto AAAA-MM-DD. Preencha com null cada campo a preservar. Agrupe os campos do mesmo negócio em uma ação.",
+              "Revisa alterações independentes. Respostas rápidas são textos da Inbox, sem envio. Para editar consulte antes por título exato e escopo, use null nos campos preservados. Pergunte se é pessoal ou da equipe se faltar. Para incluir ou remover uma exceção de pausa consulte avisos_do_aparelho com o trecho literal enviado pelo usuário e o canal. Para pausar ou reativar captação use nome e entrada de consultar_operacao_ia (fonte entradas). Para editar negócio aberto consulte consultar_rotina_do_negocio com os mesmos negocio, pessoa e regra null. Valor único em centavos na moeda consultada, fechamento previsto AAAA-MM-DD. Preencha com null cada campo a preservar. Agrupe os campos do mesmo negócio em uma ação.",
             inputSchema: pedidosDeOperacao,
             execute: async ({ acoes }) => {
               const ordem = ++pedidosDePlano;
@@ -806,6 +808,8 @@ export function ferramentasDaConta({
                   acoes,
                   fontesDaOperacao.entradas,
                   negociosConsultados,
+                  fontesDaOperacao.atendimento,
+                  ultimaMensagem,
                 );
                 ajustesAvulsos.set(ordem, planos);
                 fontes.add("operacoes_da_conta");
