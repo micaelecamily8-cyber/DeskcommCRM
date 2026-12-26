@@ -12,7 +12,7 @@ import {
 } from "@/lib/assistente-gerencial/operacao-entre-areas";
 import { alvoDaTarefa, rastrearTarefa } from "@/lib/assistente-gerencial/diagnostico-da-tarefa";
 import { pedidoDeCorrecao, prepararCorrecao } from "@/lib/assistente-gerencial/correcao-da-tarefa";
-import { Impedimento, proporPlano } from "@/lib/assistente-gerencial/preparar-plano";
+import { Impedimento, mudou, proporPlano } from "@/lib/assistente-gerencial/preparar-plano";
 import {
   ajusteDeJornada,
   propostaDeJornada,
@@ -20,6 +20,7 @@ import {
   type Jornada,
 } from "@/lib/assistente-gerencial/jornada";
 import {
+  confereFiltro,
   impedimentoDaJornada,
   incluirRequisito,
   iniciarJornada,
@@ -488,6 +489,10 @@ async function interpretar(
                 execute: async (pedido) => {
                   pedidosDePlano++;
                   via = "operacao";
+                  if (jornada && !confereFiltro(jornada, pedido.publico)) {
+                    esclarecimento = { pergunta: textoDoAssistente(mudou, idioma), sugestoes: [] };
+                    return { estado: "precisa_de_revisao" };
+                  }
                   const retorno = await proporPlano(
                     org,
                     auth.user.id,
@@ -633,7 +638,7 @@ async function interpretar(
         }),
         consultar_manual: tool({
           description:
-            "Busca no catálogo e nas aulas das telas disponíveis da versão instalada, inclusive de outras áreas.",
+            "Busca no catálogo e nas aulas das telas disponíveis da versão instalada, inclusive de outras áreas. Use a ação e o objeto pedidos. Não acrescente vínculos. Se a aula tratar de outro cenário, refine a busca antes de orientar.",
           inputSchema: z.strictObject({ assunto: z.string().trim().min(2).max(200) }),
           execute: async ({ assunto }) => {
             try {

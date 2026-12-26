@@ -342,6 +342,17 @@ export function RevisaoDoPlano({
                     : atual && !encerrado
                       ? t("Em revisão")
                       : t("Pendente")}
+                  {parte.filtro && !atual && (
+                    <div className="break-words">
+                      {t("Etiqueta do contato")} · {parte.filtro.etiqueta}
+                      {parte.filtro.dia_do_cadastro && (
+                        <>
+                          {" "}
+                          · {t("Dia do cadastro")} · {parte.filtro.dia_do_cadastro}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}

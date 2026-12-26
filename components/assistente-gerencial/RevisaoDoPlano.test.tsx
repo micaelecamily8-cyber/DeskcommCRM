@@ -195,3 +195,25 @@ it("não mostra avisos de publicação ou canais quando só se cria o funil", ()
     screen.queryByText(/Antes de publicar|Nenhum canal|Nenhuma credencial|Automações novas/),
   ).toBeNull();
 });
+
+it("mostra o filtro futuro antes de aceitar a primeira parte", () => {
+  const revisao = plano();
+  revisao.dados.jornada = {
+    objetivo: "Organizar inscrições",
+    partes: [
+      { via: "operacao", resultado: "Lembrar da reunião" },
+      {
+        via: "operacao",
+        resultado: "Abrir matrículas",
+        filtro: { etiqueta: "Bolsa-Integral", dia_do_cadastro: "2026-12-20" },
+      },
+    ],
+    anterior: null,
+    indice: 0,
+  };
+  render(
+    <RevisaoDoPlano revisao={{ plano: revisao }} atualizar={vi.fn()} ativa contexto="teste" />,
+  );
+  expect(screen.getByText(/Bolsa-Integral/).textContent).toContain("2026-12-20");
+  expect(post).not.toHaveBeenCalled();
+});

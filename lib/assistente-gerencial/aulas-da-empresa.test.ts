@@ -40,3 +40,61 @@ it("ensina outra área, com passos e apenas nos destinos permitidos", async () =
   ).toEqual([]);
   expect(await buscar([])).toEqual([]);
 });
+
+const perguntaDaTela =
+  "Como eu faço pra cadastrar uma tarefa nesta tela? Só me ensine pelo manual, sem preparar ou cadastrar nada.";
+
+it.each([
+  ["criar uma tarefa no negócio", perguntaDaTela, "Criar uma tarefa"],
+  ["cadastrar tarefa na tela de tarefas", perguntaDaTela, "Criar uma tarefa"],
+  ["tarefa avulsa sem negócio", "Quero anotar uma tarefa avulsa, sem negócio.", "Criar uma tarefa"],
+  ["criar tarefa", "Como criar uma tarefa ligada a um negócio?", "Tarefas ligadas a um negócio"],
+  ["planos de tarefa", "Quero criar um plano de tarefa", "Criar um plano"],
+  ["tarefa", "Como vejo minhas tarefas no calendário?", "Ver as tarefas no calendário"],
+  ["cadastrar contato", "Como cadastro um contato?", "Cadastrando um contato"],
+])("distingue a intenção original ao buscar %s para %s", async (assunto, pergunta, licao) => {
+  const [item] = await consultarManual(
+    assunto,
+    "admin",
+    aulasDaEmpresa.map((a) => a.tela),
+    "/app/tasks",
+    aulasDaEmpresa,
+    pergunta,
+  );
+  expect(item?.licao).toBe(licao);
+  if (licao === "Criar uma tarefa") {
+    expect(item?.passos?.[0]).toContain("Nova tarefa");
+    expect(item?.passos?.join(" ")).toContain("Salvar");
+  }
+});
+
+it("não sugere uma tela oculta mesmo se a pergunta for o título exato da aula", async () => {
+  const itens = await consultarManual(
+    "tarefa",
+    "admin",
+    [],
+    "/app/tasks",
+    aulasDaEmpresa,
+    "Criar uma tarefa",
+  );
+  expect(itens).toEqual([]);
+});
+
+it.each([
+  [perguntaDaTela, "Criar uma tarefa"],
+  [
+    "Como criar uma tarefa ligada a um negócio? Só me ensine pelo manual, não cadastre nada.",
+    "Tarefas ligadas a um negócio",
+  ],
+  ["Como cadastro um contato? Só me ensine pelo manual, não crie nada.", "Cadastrando um contato"],
+])("confere a pergunta inteira da janela na consulta direta: %s", async (pergunta, aula) => {
+  const [primeira] = await consultarManual(
+    pergunta,
+    "admin",
+    aulasDaEmpresa.map((a) => a.tela),
+    "/app/tasks",
+    aulasDaEmpresa,
+    pergunta,
+  );
+  expect(primeira?.licao).toBe(aula);
+});

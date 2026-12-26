@@ -19,6 +19,7 @@ import {
 } from "./progresso-do-plano";
 import type { ContextoPlano } from "./preparar-plano";
 import type { Passo } from "./plano";
+import { propostaDeJornada } from "./jornada";
 
 vi.mock("@/lib/env", () => ({ env: { AI_CRED_AES_KEY: Buffer.alloc(32, 8).toString("base64") } }));
 vi.mock("@/lib/db", () => ({ query: vi.fn(), queryOne: vi.fn() }));
@@ -229,4 +230,39 @@ it("insere o requisito antes da parte pendente e impede omitir ou alterar o rest
   );
   expect(() => incluirRequisito(revista, ajuste)).toThrow();
   expect(() => incluirRequisito(jornada, { ...ajuste, requisito: jornada.partes[1]! })).toThrow();
+});
+
+it("mantém a etiqueta e o dia da seleção ao continuar sem o histórico", () => {
+  const filtro = { etiqueta: "Bolsa-Integral", dia_do_cadastro: "2026-12-20" };
+  const j = iniciarJornada({
+    objetivo: "Preparar as matrículas",
+    partes: [
+      { via: "implantacao", resultado: "Abrir o funil", filtro: null },
+      { via: "operacao", resultado: "Abrir as matrículas", filtro },
+    ],
+  });
+  const anterior = primeiraParte();
+  const { jornada } = proximaParte(assinarPlano({ ...anterior.dados, jornada: j }));
+  const publico = { por: "etiqueta" as const, ...filtro };
+  const proposta = (selecao: typeof anterior.dados.publico) =>
+    vincularJornada(assinarPlano({ ...plano().dados, publico: selecao }), "operacao", jornada);
+  expect(proposta(publico).dados.publico).toEqual(publico);
+  expect(() => proposta(null)).toThrow();
+  expect(() => proposta({ por: "nomes", nomes: ["Lia"] })).toThrow();
+  expect(() => proposta({ ...publico, etiqueta: "Bolsa-Parcial" })).toThrow();
+  expect(() => proposta({ ...publico, dia_do_cadastro: null })).toThrow();
+  expect(() => proposta({ ...publico, dia_do_cadastro: "2026-12-21" })).toThrow();
+  expect(() => iniciarJornada({ ...j, partes: j.partes.map((x) => ({ ...x, filtro })) })).toThrow();
+  expect(avancar).not.toHaveBeenCalled();
+});
+
+it("exige seleção explícita nas novas propostas e continua lendo revisões anteriores", () => {
+  const anterior = primeiraParte();
+  const { objetivo, partes } = anterior.dados.jornada!;
+  expect(propostaDeJornada.safeParse({ objetivo, partes }).success).toBe(false);
+  expect(
+    propostaDeJornada.safeParse({ objetivo, partes: partes.map((p) => ({ ...p, filtro: null })) })
+      .success,
+  ).toBe(true);
+  expect(proximaParte(anterior).jornada.partes).toEqual(partes);
 });

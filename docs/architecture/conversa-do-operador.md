@@ -282,3 +282,26 @@ Os exemplos são casos de teste e não devem determinar o roteiro da conversa.
 - Para testar, feche a conversa após concluir o funil. Em Revisões salvas, abra o
   resultado e prepare a próxima parte. Confira a etiqueta, o destino e as pessoas
   selecionadas antes de confirmar, inclusive após uma alteração concorrente.
+
+### Precisão das instruções e da seleção nas revisões
+
+O manual procura títulos e termos das aulas acessíveis que correspondem à pergunta
+original. O assunto sugerido pelo modelo continua ajudando a localizar outras telas.
+Para validar, peça ajuda para cadastrar uma tarefa em Tarefas. Compare com o pedido
+de uma tarefa vinculada a um negócio, a criação de um plano e o cadastro de um
+contato. Confira a aula retornada e os comandos descritos pela resposta. Ver apenas
+a referência ao manual não comprova que os passos atendem ao pedido.
+
+Quando o assistente organiza revisões sucessivas, cada parte da nova proposta informa
+se a seleção usa uma etiqueta. A revisão mostra a etiqueta e o eventual dia de
+cadastro das partes futuras. Os dados ficam no mesmo comprovante assinado da jornada.
+Na retomada, a rota rejeita outra etiqueta, a troca por nomes ou a alteração do dia
+antes de buscar os contatos. A vinculação da proposta confere a seleção novamente.
+Isso preserva o critério revisado, não congela a lista de pessoas. O servidor continua
+relendo os contatos antes da execução. Revisões anteriores sem esse campo permanecem
+legíveis, sem deduzir um filtro a partir de texto livre.
+
+Para verificar, use três contatos com a mesma etiqueta, dois cadastrados no dia pedido.
+Depois de preparar a seleção, altere no laboratório quem atende ao filtro. A confirmação
+antiga deve parar antes de abrir negócios. Restaure os dados, entre novamente com a
+mesma pessoa e confira no novo plano a etiqueta, a data e as duas pessoas antes do aceite.

@@ -9,13 +9,13 @@ import {
   type Via,
 } from "./jornada";
 import type { Plano } from "./plano";
-import { Impedimento } from "./preparar-plano";
+import { Impedimento, mudou } from "./preparar-plano";
 
 export const impedimentoDaJornada =
   "Não consegui separar as mudanças com segurança. Confira o que falta e ajuste o pedido.";
 
 export const instrucoesDaJornada =
-  "Quando o pedido depende de revisões diferentes, use organizar_objetivo e prepare só a primeira parte neste turno. Ordene os pré-requisitos antes de quem depende deles. Não divida o que cabe numa só revisão. Não omita pedidos nem invente ações. Use implantacao para preparar_implantacao, operacao para propor_plano, correcao para preparar_correcao_da_tarefa, rotina para agentes e edições de fluxo ou regra, catalogo para preparar_objetivo e revisões de área. Agrupe na mesma parte de via operacao todos os passos pontuais do mesmo público que dependem uns dos outros. Um negócio com tarefas vinculadas exige uma só chamada a propor_plano, com o negócio antes das tarefas, inclusive para o próprio operador. Cada parte deve ser retomável sem o chat. Preserve no resultado os nomes exatos de funil, etapa e etiqueta de seleção, títulos, vínculos, prazos e responsáveis necessários. Não use referências como “a etiqueta indicada”. Omita segredos, dados sensíveis e IDs. Formulários avulsos de tarefa ou prazo ficam fora da sequência. Cada parte é uma só revisão e exige confirmação própria. Consulte o estado real, reaproveite recursos e peça esclarecimento quando faltar algo.";
+  "Quando o pedido depende de revisões diferentes, use organizar_objetivo e prepare só a primeira parte neste turno. Ordene os pré-requisitos antes de quem depende deles. Não divida o que cabe numa só revisão. Não omita pedidos nem invente ações. Use implantacao para preparar_implantacao, operacao para propor_plano, correcao para preparar_correcao_da_tarefa, rotina para agentes e edições de fluxo ou regra, catalogo para preparar_objetivo e revisões de área. Agrupe na mesma parte de via operacao todos os passos pontuais do mesmo público que dependem uns dos outros. Um negócio com tarefas vinculadas exige uma só chamada a propor_plano, com o negócio antes das tarefas, inclusive para o próprio operador. Cada parte deve ser retomável sem o chat. Preserve no resultado os nomes exatos de funil, etapa e etiqueta de seleção, títulos, vínculos, prazos e responsáveis necessários. Não use referências como “a etiqueta indicada”. Na parte operacao por etiqueta, copie o nome exato em filtro.etiqueta e informe dia_do_cadastro somente quando pedido, ou null. Para as demais seleções e vias use filtro null. Omita segredos, dados sensíveis e IDs. Formulários avulsos de tarefa ou prazo ficam fora da sequência. Cada parte é uma só revisão e exige confirmação própria. Consulte o estado real, reaproveite recursos e peça esclarecimento quando faltar algo.";
 
 export function idDaContinuacao(org: string, usuario: string, anterior: string) {
   return chaveDoPasso(org, "continuacao", [usuario, anterior]);
@@ -56,6 +56,18 @@ export function instrucaoParaContinuar(c: Continuacao) {
   );
 }
 
+// A seleção aprovada na parte anterior não pode ser trocada por uma
+// aproximação do modelo, mesmo que a nova lista também seja válida.
+export function confereFiltro(j: Jornada, publico: Plano["dados"]["publico"]) {
+  const parte = j.partes[j.indice];
+  if (!parte || parte.via !== "operacao" || parte.filtro === undefined) return true;
+  if (publico?.por !== "etiqueta") return parte.filtro === null;
+  return (
+    parte.filtro?.etiqueta === publico.etiqueta &&
+    parte.filtro.dia_do_cadastro === publico.dia_do_cadastro
+  );
+}
+
 export function vincularJornada(plano: Plano, via: Via | undefined, jornada: Jornada) {
   const { dados } = plano;
   if (
@@ -65,6 +77,7 @@ export function vincularJornada(plano: Plano, via: Via | undefined, jornada: Jor
     jornada.partes[jornada.indice]?.via !== via
   )
     throw new Impedimento(impedimentoDaJornada);
+  if (!confereFiltro(jornada, dados.publico)) throw new Impedimento(mudou);
   // Duas abas que prosseguem do mesmo recibo disputam a mesma reserva no banco.
   const id = jornada.anterior
     ? idDaContinuacao(dados.org, dados.usuario, jornada.anterior)
@@ -74,6 +87,8 @@ export function vincularJornada(plano: Plano, via: Via | undefined, jornada: Jor
 
 export function iniciarJornada(p: PropostaDeJornada) {
   const j = jornadaSchema.parse({ ...p, indice: 0, anterior: null });
+  if (j.partes.some((p) => p.filtro && p.via !== "operacao"))
+    throw new Impedimento(impedimentoDaJornada);
   if (new Set(j.partes.map((x) => x.resultado.toLowerCase())).size !== j.partes.length)
     throw new Impedimento(impedimentoDaJornada);
   return j;
@@ -83,6 +98,7 @@ export function iniciarJornada(p: PropostaDeJornada) {
 // modelo apagar, concluir ou reordenar as partes aceitas pela pessoa.
 export function incluirRequisito(j: Jornada, a: AjusteDeJornada) {
   if (
+    (a.requisito.filtro && a.requisito.via !== "operacao") ||
     !j.anterior ||
     j.ajuste ||
     j.partes.length >= 6 ||

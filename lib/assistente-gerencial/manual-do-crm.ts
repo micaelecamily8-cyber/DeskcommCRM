@@ -21,6 +21,15 @@ function palavras(texto: string) {
     .filter((p) => p.length > 1 && !palavrasComuns.has(p));
 }
 
+// O assunto sugerido pelo modelo ajuda a localizar a área, mas pode introduzir
+// um vínculo que a pessoa não pediu. Dê preferência a títulos e expressões
+// de busca da aula quando a própria pergunta traz a ação e o objeto.
+function termosDaIntencao(texto: string) {
+  return palavras(texto)
+    .filter((t) => !["de", "do", "da", "um", "na", "no", "em", "ao", "por"].includes(t))
+    .map((t) => (/^(cadastr(ar|o|ando)|adicionar|incluir|anotar)$/.test(t) ? "criar" : t));
+}
+
 export async function consultarManual(
   assunto: string,
   papel: Role,
@@ -47,6 +56,19 @@ export async function consultarManual(
         if (alvo.has(palavra)) porPalavra.set(palavra, (porPalavra.get(palavra) ?? 0) + 1);
       }
     }
+  }
+  const originais = new Set(
+    termosDaIntencao((pergunta ?? "").replace(/\bsem\s+(?:(?:um|uma)\s+)?[^\s,.?!]+/gi, "")),
+  );
+  function correspondencia(texto: string) {
+    const termos = new Set(termosDaIntencao(texto));
+    if (termos.size < 2) return 0;
+    let peso = 0;
+    for (const termo of termos) {
+      if (!originais.has(termo)) return 0;
+      peso += termo === "criar" ? 0.5 : 1;
+    }
+    return peso * 8;
   }
   const relevancia = (texto: string) => {
     let soma = 0;
@@ -79,7 +101,8 @@ export async function consultarManual(
             .map((l) => ({
               licao: l,
               nota: pergunta
-                ? relevancia(l.titulo) * 2 +
+                ? Math.max(...[l.titulo, ...l.busca].map(correspondencia)) +
+                  relevancia(l.titulo) * 2 +
                   Math.max(0, ...l.busca.map(relevancia)) +
                   relevancia(l.objetivo) +
                   2 * Math.max(0, ...l.passos.map((p) => relevancia(p.texto)))

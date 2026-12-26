@@ -620,3 +620,38 @@ it.each([false, true])(
     expect(modelo).toHaveBeenCalledTimes(visivel ? 2 : 1);
   },
 );
+
+it.each([
+  { por: "etiqueta", etiqueta: "Outra", dia_do_cadastro: "2026-12-20" },
+  { por: "etiqueta", etiqueta: "Indicação", dia_do_cadastro: null },
+  { por: "nomes", nomes: ["Lia"] },
+])("recusa trocar a seleção na retomada antes de consultar contatos (%j)", async (publico) => {
+  vi.mocked(continuarJornada).mockResolvedValue({
+    jornada: {
+      ...objetivo,
+      indice: 1,
+      anterior: id,
+      partes: [
+        objetivo.partes[0],
+        {
+          via: "operacao",
+          resultado: "Abrir as matrículas",
+          filtro: { etiqueta: "Indicação", dia_do_cadastro: "2026-12-20" },
+        },
+      ],
+    },
+    efeitos: [{ tipo: "funil", avisos: 0 }],
+  });
+  vi.mocked(responderComIaDaEmpresa).mockImplementationOnce(async ({ tools }) => {
+    await tools!.propor_plano!.execute!(
+      { publico, passos: [{ tipo: "negocio", funil: "Oficina", etapa: null, titulo: "Visita" }] },
+      ferramentas,
+    );
+    return { result: { text: "Revisar." } } as never;
+  });
+  const { data } = await (await pedir({ ...pedidoComposto, continuar_de: id })).json();
+  expect(proporPlano).not.toHaveBeenCalled();
+  expect(data.plano).toBeUndefined();
+  expect(data.continuar_de).toBe(id);
+  expect(data.resposta).toContain("Peça uma nova revisão");
+});
