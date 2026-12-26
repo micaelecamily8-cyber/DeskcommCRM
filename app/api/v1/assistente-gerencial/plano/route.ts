@@ -12,7 +12,11 @@ import { assistenteHabilitado } from "@/lib/assistente-gerencial/habilitado";
 import { falhaDoAssistente } from "@/lib/assistente-gerencial/falha";
 import { planoValido } from "@/lib/assistente-gerencial/assinatura-do-plano";
 import { confirmacaoDePasso } from "@/lib/assistente-gerencial/plano";
-import { avancarPersistido, cancelarPlano } from "@/lib/assistente-gerencial/progresso-do-plano";
+import {
+  avancarPersistido,
+  cancelarPlano,
+  conferirResultado,
+} from "@/lib/assistente-gerencial/progresso-do-plano";
 import { avancar, incerto } from "@/lib/assistente-gerencial/executar-plano";
 import { Impedimento } from "@/lib/assistente-gerencial/preparar-plano";
 
@@ -93,7 +97,11 @@ export async function POST(req: Request) {
     const resultado = persistir
       ? await avancarPersistido(c, plano, acao === "confirmar", req.url)
       : await avancar(c, plano.dados, acao === "confirmar", req.url);
-    return ok(resultado, { requestId });
+    const saldo =
+      resultado.dados.conferidos.length === resultado.dados.passos.length
+        ? await conferirResultado(c, resultado)
+        : undefined;
+    return ok(resultado, { requestId, ...(saldo && { meta: { saldo } }) });
   } catch (e) {
     if (e instanceof Impedimento) return fail("conflict", e.message, 409, { requestId });
     return fail("internal_error", incerto, 500, { requestId });

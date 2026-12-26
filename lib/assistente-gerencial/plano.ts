@@ -166,6 +166,7 @@ export const dadosDoPlano = z.strictObject({
   fuso: z.string().max(80),
   publico: grupo.nullable(),
   jornada: jornadaSchema.optional(),
+  revisoes_do_pedido: z.array(id).min(2).max(8).optional(),
   catalogo: dadosCatalogo.pick({ objetivo: true, publico: true }).optional(),
   dependencias: z
     .strictObject({ canal: z.boolean().nullable(), credencial: z.boolean().nullable() })
@@ -184,4 +185,5 @@ export const confirmacaoDePasso = z.strictObject({
 export type Passo = z.infer<typeof passo>;
 export type ReciboDoPasso = z.infer<typeof recibo>;
 export type DadosDoPlano = z.infer<typeof dadosDoPlano>;
+export type SaldoDoPedido = "proxima" | "pendente" | "conferido" | "rever";
 export type Plano = z.infer<typeof planoAssinado>;

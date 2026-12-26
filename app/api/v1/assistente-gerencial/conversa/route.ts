@@ -41,6 +41,8 @@ import { tool } from "@/lib/agent-engine/edge/llm/run-model-call";
 import { assistenteHabilitado } from "@/lib/assistente-gerencial/habilitado";
 import { limiteDeMensagens } from "@/lib/assistente-gerencial/limite";
 import { passosDeTrabalho } from "@/lib/assistente-gerencial/recursos-da-conversa";
+import { conferirPedido } from "@/lib/assistente-gerencial/conferir-pedido";
+import { assinarPlano } from "@/lib/assistente-gerencial/assinatura-do-plano";
 import { responderComIaDaEmpresa } from "@/lib/assistente-gerencial/modelo";
 import { rastrearAtendimento } from "@/lib/assistente-gerencial/atendimento";
 import {
@@ -146,7 +148,7 @@ async function interpretar(
   parsed: { data: z.infer<typeof entrada> },
   requestId: string,
   continuacao: Continuacao | undefined,
-  reorganizar: boolean,
+  reorganizar: boolean | "falta" | "divergencia",
 ): Promise<Response> {
   const org = auth.org.orgId;
   const idioma = auth.user.idioma;
@@ -254,9 +256,13 @@ async function interpretar(
       continuacao?.jornada.partes[continuacao.jornada.indice]?.via === "operacao"
         ? "Na parte operacao use propor_plano para todos os passos vinculados do mesmo público. Uma tarefa vinculada vem depois do negócio na mesma chamada. Não abra formulário avulso."
         : "",
-      reorganizar
-        ? "Você preparou revisões incompatíveis juntas. Reorganize o pedido com organizar_objetivo e prepare apenas a primeira. Em dúvida, pergunte."
-        : "",
+      reorganizar === "falta" || reorganizar === "divergencia"
+        ? "A segunda leitura detectou " +
+          (reorganizar === "falta" ? "uma omissão" : "uma divergência") +
+          ". Refaça a proposta completa desde o início. Enumere mentalmente os resultados por cliente, confira prazos, destinos, responsáveis e todas as condições. Preserve a parte atual se for retomada. Se precisar de uma decisão, pergunte. Nunca declare que gravou algo."
+        : reorganizar
+          ? "Você preparou revisões incompatíveis juntas. Reorganize o pedido com organizar_objetivo e prepare apenas a primeira. Em dúvida, pergunte."
+          : "",
       continuacao
         ? "O contexto de continuação é fornecido como dados na última mensagem. Respeite o escopo da parte atual. Uma revisão anterior não autoriza gravações. Se uma consulta revelar um pré-requisito necessário, use incluir_pre_requisito e prepare só essa nova revisão. Não abra revisões salvas nem proponha mudanças alheias a esta parte."
         : "",
@@ -730,7 +736,7 @@ async function interpretar(
     )
       return interpretar(auth, parsed, requestId, undefined, true);
 
-    if (jornada || reorganizar) {
+    if (jornada || reorganizar === true) {
       if (
         plano &&
         jornada &&
@@ -759,7 +765,7 @@ async function interpretar(
       }
     }
     // Chamadas paralelas podem terminar em outra ordem. Nunca apresente apenas a última.
-    if (!jornada && !reorganizar && (misturou || (plano && esclarecimento))) {
+    if (!jornada && reorganizar !== true && (misturou || (plano && esclarecimento))) {
       plano = undefined;
       tarefa = undefined;
       prazo = undefined;
@@ -776,7 +782,69 @@ async function interpretar(
         sugestoes: [],
       };
     }
+    if (
+      (reorganizar === "falta" || reorganizar === "divergencia") &&
+      !esclarecimento &&
+      ((!plano && !prazo && !tarefa) || revisaoRecuperada)
+    ) {
+      plano = undefined;
+      demais = [];
+      prazo = undefined;
+      esclarecimento = {
+        pergunta:
+          textoDoAssistente(
+            "Ainda não consegui conferir todo o pedido. Nenhuma nova ação foi executada.",
+            idioma,
+          ) +
+          " " +
+          textoDoAssistente("Pode detalhar o resultado que espera?", idioma),
+        sugestoes: [],
+      };
+    }
     if (esclarecimento) tarefa = undefined;
+    if (
+      parsed.data.modo === "conversar" &&
+      !revisaoRecuperada &&
+      !esclarecimento &&
+      (plano || tarefa || prazo)
+    ) {
+      const planos = plano ? [plano, ...demais] : [];
+      const parecer = await conferirPedido({
+        org,
+        idioma,
+        mensagens,
+        planos,
+        tarefa,
+        prazo,
+        fuso: parsed.data.fuso_local,
+        dia: parsed.data.dia_local,
+      });
+      if (parecer.estado !== "coberto") {
+        if (!reorganizar && (parecer.estado === "falta" || parecer.estado === "divergencia"))
+          return interpretar(auth, parsed, requestId, continuacao, parecer.estado);
+        plano = tarefa = prazo = undefined;
+        demais = [];
+        esclarecimento = {
+          pergunta: [
+            textoDoAssistente(
+              "Ainda não consegui conferir todo o pedido. Nenhuma nova ação foi executada.",
+              idioma,
+            ),
+            "pergunta" in parecer && parecer.pergunta?.endsWith("?")
+              ? parecer.pergunta
+              : textoDoAssistente("Pode detalhar o resultado que espera?", idioma),
+          ].join(" "),
+          sugestoes: [],
+        };
+      } else if (planos.length > 1) {
+        const ids = planos.map((p) => p.dados.id);
+        if (new Set(ids).size !== ids.length || ids.length > 8)
+          return fail("conflict", impedimentoDaJornada, 409, { requestId });
+        [plano, ...demais] = planos.map((p) =>
+          assinarPlano({ ...p.dados, revisoes_do_pedido: ids }),
+        );
+      }
+    }
     let texto = plano
       ? revisaoRecuperada
         ? textoDoAssistente("Revisão recuperada. Confira os passos.", idioma)

@@ -4,7 +4,8 @@ import { query, queryOne } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { assinarPlano, planoValido } from "./assinatura-do-plano";
 import { avancar, revisarPendentes } from "./executar-plano";
-import { planoAssinado, type Plano } from "./plano";
+import { temProxima } from "./jornada";
+import { planoAssinado, type Plano, type SaldoDoPedido } from "./plano";
 import { Impedimento, type ContextoPlano } from "./preparar-plano";
 
 const escopo = "organization_id=$1 and user_id=$2 and plan_id=$3 and expires_at>now()";
@@ -16,12 +17,13 @@ type Registro = {
   expires_at: Date;
 };
 
-async function ler(c: ContextoPlano, id: string) {
+async function buscar(c: ContextoPlano, id: string) {
   const r = await queryOne<Registro>(
     `select plan,state,expires_at from public.assistant_plan_progress where ${escopo}`,
     [c.org, c.usuario, id],
   );
-  if (!r || r.state === "cancelled") throw new Impedimento(indisponivel);
+  if (!r) return null;
+  if (r.state === "cancelled") throw new Impedimento(indisponivel);
   // O JSONB não preserva a ordem de chaves usada pela assinatura.
   r.plan = planoAssinado.parse(r.plan);
   if (
@@ -33,6 +35,62 @@ async function ler(c: ContextoPlano, id: string) {
     throw new Impedimento(indisponivel);
   return r;
 }
+async function ler(c: ContextoPlano, id: string) {
+  const r = await buscar(c, id);
+  if (!r) throw new Impedimento(indisponivel);
+  return r;
+}
+// O saldo só compara recibos emitidos pelo servidor. Nenhum conteúdo da
+// conversa decide se um efeito ocorreu. A confirmação recém-gravada continua
+// válida mesmo se a releitura de outro grupo falhar.
+export async function conferirResultado(c: ContextoPlano, plano: Plano): Promise<SaldoDoPedido> {
+  const d = plano.dados;
+  if (d.org !== c.org || d.usuario !== c.usuario || d.conferidos.length !== d.passos.length)
+    return "rever";
+  const comAviso = (p: Plano) =>
+    p.dados.conferidos.some((r) => r.avisos?.length || r.previa?.bloqueada);
+  if (comAviso(plano)) return "rever";
+  try {
+    if (d.revisoes_do_pedido) {
+      const ids = d.revisoes_do_pedido;
+      if (d.jornada || !ids.includes(d.id) || new Set(ids).size !== ids.length) return "rever";
+      let pendente = false;
+      for (const id of ids) {
+        if (id === d.id) continue;
+        const outro = await buscar(c, id);
+        if (!outro || outro.state === "ready") {
+          pendente = true;
+          continue;
+        }
+        if (
+          outro.state !== "done" ||
+          comAviso(outro.plan) ||
+          outro.plan.dados.conferidos.length !== outro.plan.dados.passos.length ||
+          JSON.stringify(outro.plan.dados.revisoes_do_pedido) !== JSON.stringify(ids)
+        )
+          return "rever";
+        await revisarPendentes(c, outro.plan.dados, false);
+      }
+      return pendente ? "pendente" : "conferido";
+    }
+    let parte = d.jornada;
+    while (parte?.anterior) {
+      const anterior = await ler(c, parte.anterior);
+      if (
+        anterior.state !== "done" ||
+        comAviso(anterior.plan) ||
+        !correspondeAoRecibo(proximaParte(anterior.plan).jornada, parte)
+      )
+        return "rever";
+      await revisarPendentes(c, anterior.plan.dados, false);
+      parte = anterior.plan.dados.jornada;
+    }
+    return temProxima(d.jornada) ? "proxima" : "conferido";
+  } catch {
+    return "rever";
+  }
+}
+
 // A aba fornece somente o ID. O comprovante, o objetivo e a próxima parte
 // vêm da revisão assinada da sessão. Nunca renovar uma dependência incerta.
 export async function continuarJornada(c: ContextoPlano, anterior: string) {
@@ -46,6 +104,7 @@ export async function continuarJornada(c: ContextoPlano, anterior: string) {
   );
   if (iniciado) throw new Impedimento(indisponivel);
   await revisarPendentes(c, r.plan.dados, false);
+  if ((await conferirResultado(c, r.plan)) !== "proxima") throw new Impedimento(pendente);
   return proxima;
 }
 
@@ -88,7 +147,9 @@ export async function retomarPlano(c: ContextoPlano, id: string) {
   const alterados = passos.flatMap((p, i) =>
     JSON.stringify(p) === JSON.stringify(r.plan.dados.passos[i]) ? [] : [i + 1],
   );
-  if (r.state === "done" || (!alterados.length && Date.parse(r.plan.dados.vence) > Date.now()))
+  if (r.state === "done")
+    return { plano: r.plan, incerto: false, saldo: await conferirResultado(c, r.plan) };
+  if (!alterados.length && Date.parse(r.plan.dados.vence) > Date.now())
     return { plano: r.plan, incerto: r.state === "checking" };
   const vence = new Date(Math.min(Date.now() + 15 * 60000, r.expires_at.getTime())).toISOString();
   const plano = assinarPlano({ ...r.plan.dados, passos, vence });

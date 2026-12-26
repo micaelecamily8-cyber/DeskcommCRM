@@ -139,7 +139,28 @@ export function AssistenteFlutuante({
     }
   }, [aberta]);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (!log.current) return;
+    const lote = historico.at(-1)?.revisao?.plano.dados.revisoes_do_pedido;
+    if (lote) {
+      const pendente = historico.find(
+        (m) =>
+          m.revisao &&
+          lote.includes(m.revisao.plano.dados.id) &&
+          !m.revisao.encerrado &&
+          m.revisao.plano.dados.conferidos.length < m.revisao.plano.dados.passos.length,
+      );
+      if (pendente?.revisao) {
+        const alvo = log.current.querySelector<HTMLElement>(
+          '[data-revisao="' + pendente.revisao.plano.dados.id + '"]',
+        );
+        if (alvo) {
+          log.current.scrollTop +=
+            alvo.getBoundingClientRect().top - log.current.getBoundingClientRect().top;
+          return;
+        }
+      }
+    }
+    log.current.scrollTop = log.current.scrollHeight;
   }, [historico, aberta]);
   function abrir(event: MouseEvent<HTMLElement>) {
     origem.current = event.currentTarget;
@@ -394,6 +415,11 @@ export function AssistenteFlutuante({
                 <AssistenteMensagem
                   key={i}
                   {...m}
+                  content={
+                    m.revisao?.saldo === "conferido" || m.revisao?.saldo === "rever"
+                      ? t("Revisão")
+                      : m.content
+                  }
                   emJanela
                   rodape={
                     m.role === "assistant" && (
@@ -490,6 +516,7 @@ export function AssistenteFlutuante({
                                           !revisao.encerrado &&
                                           !revisao.incerto &&
                                           !revisao.erro &&
+                                          revisao.saldo !== "rever" &&
                                           revisao.automatico !== false &&
                                           temProxima(revisao.plano.dados.jornada) &&
                                           revisao.plano.dados.conferidos.length ===
@@ -501,12 +528,28 @@ export function AssistenteFlutuante({
                                         content:
                                           revisao.plano.dados.conferidos.length ===
                                           revisao.plano.dados.passos.length
-                                            ? revisao.plano.dados.jornada
-                                              ? t("Parte conferida.")
-                                              : t("Plano conferido.")
+                                            ? revisao.saldo === "rever"
+                                              ? t(
+                                                  "Há um resultado que precisa de atenção. Confira os registros antes de prosseguir. Não repita os passos já gravados.",
+                                                )
+                                              : revisao.saldo === "pendente"
+                                                ? t("Parte conferida.")
+                                                : revisao.saldo === "conferido"
+                                                  ? t(
+                                                      "Conferi os resultados de todos os passos propostos.",
+                                                    )
+                                                  : revisao.plano.dados.jornada
+                                                    ? t("Parte conferida.")
+                                                    : t("Plano conferido.")
                                             : item.content,
                                       }
-                                    : item,
+                                    : revisao.saldo &&
+                                        item.revisao?.saldo === "pendente" &&
+                                        revisao.plano.dados.revisoes_do_pedido?.includes(
+                                          item.revisao.plano.dados.id,
+                                        )
+                                      ? { ...item, revisao: { ...item.revisao, saldo: undefined } }
+                                      : item,
                                 ),
                               )
                             }
@@ -515,6 +558,7 @@ export function AssistenteFlutuante({
                         {m.revisao &&
                           !m.revisao.encerrado &&
                           !m.revisao.incerto &&
+                          m.revisao.saldo !== "rever" &&
                           temProxima(m.revisao.plano.dados.jornada) &&
                           m.revisao.plano.dados.conferidos.length ===
                             m.revisao.plano.dados.passos.length &&

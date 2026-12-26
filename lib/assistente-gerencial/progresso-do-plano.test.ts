@@ -12,6 +12,7 @@ import {
 } from "./coordenar-jornada";
 import { assinarPlano } from "./assinatura-do-plano";
 import {
+  conferirResultado,
   continuarJornada,
   avancarPersistido,
   cancelarPlano,
@@ -265,4 +266,64 @@ it("exige seleção explícita nas novas propostas e continua lendo revisões an
       .success,
   ).toBe(true);
   expect(proximaParte(anterior).jornada.partes).toEqual(partes);
+});
+
+function grupoConferido(ids: string[], i: number) {
+  const d = plano().dados;
+  return assinarPlano({
+    ...d,
+    id: ids[i]!,
+    revisoes_do_pedido: ids,
+    conferidos: d.passos.map(() => ({ id: randomUUID(), versao: new Date().toISOString() })),
+  });
+}
+it("reconfere o outro grupo na mesma empresa e usuário, sem repetir efeitos", async () => {
+  const ids = [randomUUID(), randomUUID()];
+  const a = grupoConferido(ids, 0),
+    b = grupoConferido(ids, 1);
+  vi.mocked(queryOne).mockResolvedValueOnce(null).mockResolvedValue({ plan: b, state: "done" });
+  expect(await conferirResultado(c, a)).toBe("pendente");
+  expect(await conferirResultado(c, a)).toBe("conferido");
+  expect(queryOne).toHaveBeenCalledWith(expect.stringContaining("organization_id"), [
+    c.org,
+    c.usuario,
+    ids[1],
+  ]);
+  expect(revisarPendentes).toHaveBeenCalledWith(c, b.dados, false);
+  vi.mocked(revisarPendentes).mockRejectedValueOnce(new Error("dado alterado"));
+  expect(await conferirResultado(c, a)).toBe("rever");
+  expect(avancar).not.toHaveBeenCalled();
+});
+it.each(["checking", "cancelled", "done"])(
+  "não conclui com grupo incerto, cancelado ou de outro pedido (%s)",
+  async (state) => {
+    const ids = [randomUUID(), randomUUID()];
+    const a = grupoConferido(ids, 0),
+      b = grupoConferido([randomUUID(), ids[1]!], 1);
+    vi.mocked(queryOne).mockResolvedValueOnce({ plan: b, state });
+    expect(await conferirResultado(c, a)).toBe("rever");
+    expect(avancar).not.toHaveBeenCalled();
+  },
+);
+it("não avança com alerta de execução ou recibos ausentes", async () => {
+  const p = plano();
+  expect(await conferirResultado(c, p)).toBe("rever");
+  const d = grupoConferido([p.dados.id, randomUUID()], 0).dados;
+  d.conferidos[0]!.avisos = ["Atenção"];
+  expect(await conferirResultado(c, assinarPlano(d))).toBe("rever");
+  expect(queryOne).not.toHaveBeenCalled();
+});
+
+it("recalcula o saldo do grupo salvo ao abrir o resultado em outra sessão", async () => {
+  const ids = [randomUUID(), randomUUID()];
+  const a = grupoConferido(ids, 0),
+    b = grupoConferido(ids, 1);
+  vi.mocked(queryOne)
+    .mockResolvedValueOnce({ plan: a, state: "done" })
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ plan: a, state: "done" })
+    .mockResolvedValueOnce({ plan: b, state: "done" });
+  expect((await retomarPlano(c, a.dados.id)).saldo).toBe("pendente");
+  expect((await retomarPlano(c, a.dados.id)).saldo).toBe("conferido");
+  expect(avancar).not.toHaveBeenCalled();
 });

@@ -9,11 +9,13 @@ import { useT } from "@/hooks/i18n/useT";
 import { ResumoImplantacao, DependenciasDaEmpresa, caminhoRecurso } from "./ResumoImplantacao";
 import { ApiError } from "@/lib/api/types";
 import { apiClient } from "@/lib/api/client";
-import type { Plano, Passo } from "@/lib/assistente-gerencial/plano";
+import type { Plano, Passo, SaldoDoPedido } from "@/lib/assistente-gerencial/plano";
 
 import { temProxima } from "@/lib/assistente-gerencial/jornada";
 
+type Resultado = { data: Plano; meta?: { saldo?: SaldoDoPedido } };
 export type Revisao = {
+  saldo?: SaldoDoPedido;
   automatico?: boolean;
   plano: Plano;
   incerto?: boolean;
@@ -219,7 +221,7 @@ export function RevisaoDoPlano({
     });
     if (!res.ok)
       throw Error(t("Não consegui confirmar o resultado. Confira os registros antes de repetir."));
-    return (await res.json()) as { data: Plano };
+    return (await res.json()) as Resultado;
   }
   async function confirmar(todos: boolean) {
     if (!ativa || encerrado || envio.current || !proximo) return;
@@ -237,9 +239,9 @@ export function RevisaoDoPlano({
     try {
       do {
         atualizar({ plano: atual, incerto: true });
-        const { data } = arquivo
+        const { data, meta } = arquivo
           ? await anexar(atual, arquivo)
-          : await apiClient.post<{ data: Plano }>(
+          : await apiClient.post<Resultado>(
               "/api/v1/assistente-gerencial/plano",
               {
                 plano: atual,
@@ -255,8 +257,14 @@ export function RevisaoDoPlano({
             t("Não consegui confirmar o resultado. Confira os registros antes de repetir."),
           );
         atual = data;
+        if (
+          atual.dados.conferidos.at(-1)?.avisos?.length ||
+          atual.dados.conferidos.at(-1)?.previa?.bloqueada
+        )
+          continuidade.current = false;
         atualizar({
           plano: atual,
+          saldo: meta?.saldo,
           ...(jornada ? { automatico: automatico && (!todos || continuidade.current) } : {}),
         });
       } while (continuidade.current && atual.dados.conferidos.length < passos.length);
@@ -315,9 +323,16 @@ export function RevisaoDoPlano({
   const classe = "h-auto min-h-11 max-w-full py-2 whitespace-normal";
   return (
     <section
+      data-revisao={plano.dados.id}
       aria-label={t("Plano do assistente")}
       className="mt-2 min-w-0 rounded-xl border border-border p-2 text-sm break-words"
     >
+      {plano.dados.revisoes_do_pedido && (
+        <p className="font-medium">
+          {t("Revisão deste pedido")} · {plano.dados.revisoes_do_pedido.indexOf(plano.dados.id) + 1}
+          /{plano.dados.revisoes_do_pedido.length}
+        </p>
+      )}
       {jornada && (
         <div className="mb-2 space-y-2 border-b border-border pb-2">
           <p className="font-medium">{jornada.objetivo}</p>
@@ -489,6 +504,21 @@ export function RevisaoDoPlano({
           </li>
         ))}
       </ol>
+      {revisao.saldo === "rever" && (
+        <p role="alert">
+          {t(
+            "Há um resultado que precisa de atenção. Confira os registros antes de prosseguir. Não repita os passos já gravados.",
+          )}
+        </p>
+      )}
+      {revisao.saldo === "conferido" && (
+        <p role="status">{t("Conferi os resultados de todos os passos propostos.")}</p>
+      )}
+      {revisao.saldo === "pendente" && (
+        <p role="status">
+          {t("Ainda há outra revisão deste pedido. Confira o que falta antes de confirmar.")}
+        </p>
+      )}
       {erro && <p role="alert">{erro}</p>}
       {!proximo ? (
         passos[0]?.tipo === "corrigir_vendedor" ? (

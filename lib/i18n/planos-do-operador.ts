@@ -1,4 +1,26 @@
 export const TEXTOS_PLANOS_DO_OPERADOR = {
+  "Ainda não consegui conferir todo o pedido. Nenhuma nova ação foi executada.": {
+    en: "I couldn't verify the entire request yet. No new action was taken.",
+    es: "Aún no pude comprobar todo el pedido. No se ejecutó ninguna acción nueva.",
+  },
+  "Pode detalhar o resultado que espera?": {
+    en: "Could you describe the result you expect?",
+    es: "¿Puedes detallar el resultado que esperas?",
+  },
+  "Ainda há outra revisão deste pedido. Confira o que falta antes de confirmar.": {
+    en: "Another review is pending for this request. Check what remains before confirming.",
+    es: "Queda otra revisión de este pedido. Revisa lo que falta antes de confirmar.",
+  },
+  "Conferi os resultados de todos os passos propostos.": {
+    en: "I verified the results of all proposed steps.",
+    es: "Comprobé los resultados de todos los pasos propuestos.",
+  },
+  "Há um resultado que precisa de atenção. Confira os registros antes de prosseguir. Não repita os passos já gravados.":
+    {
+      en: "One result needs attention. Check the records before continuing. Do not repeat saved steps.",
+      es: "Un resultado requiere atención. Comprueba los registros antes de continuar. No repitas pasos ya guardados.",
+    },
+  "Revisão deste pedido": { en: "Review for this request", es: "Revisión de este pedido" },
   "Responsável atual do negócio": {
     en: "Current deal owner",
     es: "Responsable actual del negocio",

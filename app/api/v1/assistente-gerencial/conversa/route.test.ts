@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { conferirPedido } from "@/lib/assistente-gerencial/conferir-pedido";
+vi.mock("@/lib/assistente-gerencial/conferir-pedido", () => ({ conferirPedido: vi.fn() }));
 import { continuarJornada } from "@/lib/assistente-gerencial/progresso-do-plano";
 import { assinarPlano } from "@/lib/assistente-gerencial/assinatura-do-plano";
 import type * as Preparacao from "@/lib/assistente-gerencial/preparar-plano";
@@ -69,6 +71,7 @@ function pedir(campos = {}) {
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(conferirPedido).mockResolvedValue({ estado: "coberto", pergunta: null });
   vi.mocked(requireRole).mockResolvedValue(auth as never);
   vi.mocked(responderComIaDaEmpresa).mockImplementation(async (parametros) => {
     const executar = parametros.tools?.rastrear_atendimento?.execute;
@@ -662,4 +665,61 @@ it.each([
   expect(data.plano).toBeUndefined();
   expect(data.continuar_de).toBe(id);
   expect(data.resposta).toContain("Peça uma nova revisão");
+});
+
+it.each(["coberto", "falta"] as const)(
+  "refaz uma proposta incompleta uma vez e só expõe o que foi conferido (%s)",
+  async (estado) => {
+    const p = revisaoDeTeste();
+    vi.mocked(prepararImplantacao).mockResolvedValue(p);
+    vi.mocked(conferirPedido)
+      .mockResolvedValueOnce({ estado: "falta", pergunta: null })
+      .mockResolvedValueOnce({ estado, pergunta: null });
+    vi.mocked(responderComIaDaEmpresa).mockImplementation(async ({ tools, system }) => {
+      if (system.includes("segunda leitura"))
+        await tools!.organizar_objetivo!.execute!(objetivo, ferramentas);
+      await tools!.preparar_implantacao!.execute!({ recursos: [nomeFunil] }, ferramentas);
+      return { result: { text: "Tudo pronto" } } as never;
+    });
+    const { data } = await (await pedir(pedidoComposto)).json();
+    expect(conferirPedido).toHaveBeenCalledTimes(2);
+    expect(responderComIaDaEmpresa).toHaveBeenCalledTimes(2);
+    expect(data.resposta).not.toContain("Tudo pronto");
+    if (estado === "coberto") expect(data.plano.dados.jornada.partes).toHaveLength(2);
+    else {
+      expect(data.resposta).toContain("Nenhuma nova ação");
+      expect(data.plano).toBeUndefined();
+      expect(data.demais_revisoes).toBeUndefined();
+    }
+  },
+);
+it("pergunta sem oferecer a revisão quando o destino é ambíguo", async () => {
+  vi.mocked(prepararImplantacao).mockResolvedValueOnce(revisaoDeTeste());
+  vi.mocked(conferirPedido).mockResolvedValueOnce({
+    estado: "perguntar",
+    pergunta: "Qual oficina?",
+  });
+  vi.mocked(responderComIaDaEmpresa).mockImplementationOnce(async ({ tools }) => {
+    await tools!.preparar_implantacao!.execute!({ recursos: [nomeFunil] }, ferramentas);
+    return { result: { text: "" } } as never;
+  });
+  const { data } = await (await pedir(pedidoComposto)).json();
+  expect(data.resposta).toContain("Qual oficina?");
+  expect(data.plano).toBeUndefined();
+  expect(responderComIaDaEmpresa).toHaveBeenCalledTimes(1);
+});
+
+it("não troca a conferência que faltou por uma promessa em texto livre", async () => {
+  vi.mocked(prepararImplantacao).mockResolvedValueOnce(revisaoDeTeste());
+  vi.mocked(conferirPedido).mockResolvedValueOnce({ estado: "divergencia", pergunta: null });
+  vi.mocked(responderComIaDaEmpresa)
+    .mockImplementationOnce(async ({ tools }) => {
+      await tools!.preparar_implantacao!.execute!({ recursos: [nomeFunil] }, ferramentas);
+      return { result: { text: "" } } as never;
+    })
+    .mockResolvedValueOnce({ result: { text: "Resolvi tudo" } } as never);
+  const { data } = await (await pedir(pedidoComposto)).json();
+  expect(data.resposta).not.toContain("Resolvi tudo");
+  expect(data.resposta).toContain("Nenhuma nova ação");
+  expect(data.plano).toBeUndefined();
 });

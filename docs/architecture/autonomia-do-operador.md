@@ -37,3 +37,22 @@ O operador pode descrever tratamentos diferentes para grupos distintos. A ferram
 - **Confirmação**. A rota de planos confere o estado da empresa, a equipe, o vínculo e os recibos anteriores. A criação usa a rota de tarefas e uma chave que inclui o responsável. O servidor relê a tarefa por empresa, autor, contato, destinatário e cartão e confere prazo e título.
 - **Interrupção**. Uma troca de vendedor ou uma revisão adulterada interrompe a execução. Uma confirmação anterior permanece gravada. A pessoa pode consultar o que ocorreu no painel de revisão e pedir um plano atualizado. Grupos independentes podem ser confirmados em outra ordem.
 - **Cobertura**. `catalogo/fichas-do-plano.test.ts` cobre o pedido, a revisão e a gravação com dependências simuladas. A separação de grupos verifica o que o modelo submeteu. A interpretação de cada frase da pessoa ainda requer conferência na revisão. Uma tarefa pontual e uma automação para eventos futuros seguem caminhos próprios.
+
+## Conferência do pedido e dos resultados
+
+**Destino**. Extensão do assistente opcional. A entrada continua na janela da empresa. Com o módulo desligado a conversa recusa a chamada antes de consultar o modelo. A execução nativa, os editores e o agente que atende clientes mantêm seus próprios contratos.
+
+1. Ao receber uma proposta nova na conversa, `app/api/v1/assistente-gerencial/conversa/route.ts` pede uma segunda leitura a `lib/assistente-gerencial/conferir-pedido.ts`. O modelo da empresa compara a conversa, o escopo atual e os próximos resultados previstos com um resumo das ações efetivamente preparadas. Essa leitura ocorre sem ferramentas. O resumo omite assinaturas, identificadores internos e conteúdo das consultas. Nomes de registros só são repetidos se a pessoa já os forneceu. A conversa original e as descrições das partes seguem as regras do assistente.
+2. Uma omissão ou divergência devolve o pedido à interpretação, com novas consultas e ferramentas. A tentativa extra é compartilhada com a reorganização de revisões incompatíveis. Uma decisão pendente ou parecer inválido impede a oferta da revisão. Essa conferência tem custo de IA. Perguntas sem proposta, orientação e reabertura de revisão não passam por ela.
+3. Em pedidos com vários grupos, `revisoes_do_pedido` liga os identificadores das revisões na assinatura. Cada grupo mantém sua própria confirmação e seus recibos. O progresso continua no armazenamento existente por empresa e pessoa. Antes da primeira confirmação de cada revisão, seu conteúdo fica na janela. Fechar a sessão pode exigir pedir de novo o que ainda não começou.
+4. A rota de plano retorna `meta.saldo` ao terminar os passos de uma revisão. `conferirResultado` em `lib/assistente-gerencial/progresso-do-plano.ts` confere os recibos da revisão atual, busca os demais grupos ou percorre as partes anteriores e relê os efeitos. Ao reabrir um resultado salvo o servidor recalcula o saldo. O registro de um passo confirmado continua em `assistant.plan_step_verified` e na auditoria da operação nativa.
+5. A janela mostra a revisão pendente ou prepara a próxima parte quando a pessoa permitiu. Toda proposta nova passa por nova revisão. Um aviso interrompe a execução em série. Mudança, cancelamento, resultado incerto ou indisponibilidade de uma revisão anterior pedem conferência. Uma falha ao reler outro grupo preserva o recibo que acabou de ser gravado.
+
+| Saldo | O que a pessoa vê |
+| --- | --- |
+| `pendente` | Ainda falta revisar outro grupo. |
+| `proxima` | Há outra parte da jornada para preparar. |
+| `rever` | Conferir os registros antes de prosseguir, preservando os passos gravados. |
+| `conferido` | Os passos propostos têm resultados conferidos. |
+
+A segunda leitura depende da interpretação do modelo e dos campos disponíveis no resumo. Os recibos demonstram o resultado da ação solicitada, como guardar uma regra pausada. O disparo futuro da regra e a entrega no canal exigem evidência própria. As provas permanentes estão nos testes de conferência do pedido, conversa, progresso e revisão do plano.

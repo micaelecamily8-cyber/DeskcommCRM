@@ -151,11 +151,9 @@ it("mostra o destinatário e exige um novo clique antes da próxima operação d
     },
   };
   const atualizar = vi.fn();
-  const enviar = vi
-    .mocked(apiClient.post)
-    .mockResolvedValueOnce({
-      data: { ...p, dados: { ...p.dados, conferidos: [{ id: ids[0], versao }] } },
-    });
+  const enviar = vi.mocked(apiClient.post).mockResolvedValueOnce({
+    data: { ...p, dados: { ...p.dados, conferidos: [{ id: ids[0], versao }] } },
+  });
   render(<RevisaoDoPlano revisao={{ plano: p }} ativa contexto="teste" atualizar={atualizar} />);
   expect(screen.getByText(/Cadastrar contato.*Ana/)).toBeTruthy();
   expect(screen.getByText(/Cadastrar contato.*Bia/)).toBeTruthy();
@@ -215,5 +213,26 @@ it("mostra o filtro futuro antes de aceitar a primeira parte", () => {
     <RevisaoDoPlano revisao={{ plano: revisao }} atualizar={vi.fn()} ativa contexto="teste" />,
   );
   expect(screen.getByText(/Bolsa-Integral/).textContent).toContain("2026-12-20");
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("interrompe a sequência autorizada se o recibo contém um aviso", async () => {
+  const um = plano(1);
+  um.dados.conferidos[0]!.avisos = ["Confira o resultado"];
+  post.mockResolvedValueOnce({ data: um });
+  render(<Janela />);
+  clicar("Confirmar plano");
+  await screen.findByText("Confira o resultado");
+  expect(post).toHaveBeenCalledTimes(1);
+});
+it.each([
+  ["conferido", "Conferi os resultados"],
+  ["pendente", "Ainda há outra revisão"],
+  ["rever", "Há um resultado"],
+] as const)("mostra o saldo do pedido %s", (saldo, rotulo) => {
+  render(
+    <RevisaoDoPlano revisao={{ plano: plano(2), saldo }} atualizar={vi.fn()} ativa contexto="a" />,
+  );
+  expect(screen.getByText(new RegExp(rotulo))).toBeTruthy();
   expect(post).not.toHaveBeenCalled();
 });
