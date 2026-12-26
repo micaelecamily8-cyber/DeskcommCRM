@@ -303,3 +303,49 @@ it("para no efeito não ensaiado e mantém a fronteira de organização no desti
   );
   expect(PATCH).not.toHaveBeenCalled();
 });
+
+it("simula o filtro por funil e etapa até a espera do rascunho sem ativar a regra", async () => {
+  const { c, r, f, dados } = cena();
+  const funil = randomUUID(),
+    etapa = randomUUID();
+  dados.crm_pipelines = [{ id: funil, name: "Oficina", is_archived: false }];
+  dados.crm_stages = [{ id: etapa, name: "Orçamento", pipeline_id: funil, is_archived: false }];
+  Object.assign(r, { trigger_event: "lead.stage_changed", trigger_config: {}, actions: [iniciar] });
+  r.conditions = [
+    { field: "lead.pipeline_id", op: "eq", value: funil },
+    { field: "event.to_stage_id", op: "eq", value: etapa },
+  ];
+  Object.assign(f, {
+    active_version_id: null,
+    status: "draft",
+    draft_graph: desenharFluxo({
+      recurso: "fluxo",
+      nome: "Visita",
+      etapas: [{ acao: "lembrete", espera_minutos: 90, texto: "Revisar", vence_em_dias: 1 }],
+    }),
+  });
+  const testar = async () =>
+    (await ensaiarRegra(c, "/app", { regra: nomes.regra, evento: "lead.stage_changed" })).leitura;
+  expect(await testar()).toMatchObject({
+    estado: "ensaio_da_configuracao",
+    hoje: "regra_pausada",
+    origem_do_desenho: "rascunho",
+    casos: {
+      funil: "Oficina",
+      etapa: "Orçamento",
+      passa_na_etapa: true,
+      passa_em_outra_etapa: false,
+      passa_em_outro_funil: false,
+    },
+    se_as_acoes_anteriores_e_a_inscricao_derem_certo: { minutos_ate_proxima_etapa: 90 },
+  });
+  r.conditions.unshift({ field: "contact.tags", op: "contains", value: "Entrada" });
+  expect(await testar()).toMatchObject({
+    casos: { etiqueta_exigida: "Entrada", passa_na_etapa: true, passa_sem_etiqueta: false },
+  });
+  dados.crm_stages![0]!.pipeline_id = randomUUID();
+  await expect(testar()).rejects.toThrow("Confira o funil");
+  r.conditions.push({ field: "lead.amount", op: "gte", value: "100" });
+  expect(await testar()).toMatchObject({ estado: "gatilho_requer_contexto_adicional" });
+  expect(PATCH).not.toHaveBeenCalled();
+});

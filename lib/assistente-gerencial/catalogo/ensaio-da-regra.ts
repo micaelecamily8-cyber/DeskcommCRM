@@ -9,7 +9,7 @@ import { actionSchema } from "@/lib/schemas/webhooks";
 import { flowGraphSchema } from "@/lib/followup/graph-schema";
 import { validateFlowForPublish } from "@/lib/followup/validate-publish";
 import { ensaiarPrimeiraMensagem } from "./ensaio-da-primeira-mensagem";
-import { lerTarefaDaEtapa } from "../ativacao-com-tarefa";
+import { lerRecorteDeEtapa, lerTarefaDaEtapa } from "../ativacao-com-tarefa";
 import { ensaiarFluxo } from "./ensaio-do-fluxo";
 import { acesso, Impedimento, type ContextoPlano } from "./preparar-plano";
 
@@ -51,6 +51,32 @@ function ensaiarFiltro(conditions: unknown, evento: string) {
       contact: { id: "ficticio-" + i, tags },
     }),
   }));
+}
+
+function ensaiarEtapa({
+  funil,
+  etapa,
+  entrada,
+  filtros,
+}: NonNullable<Awaited<ReturnType<typeof lerRecorteDeEtapa>>>) {
+  const tags = entrada ? [entrada] : [];
+  const passa = (pipeline_id: string, to_stage_id: string, etiquetas: string[]) =>
+    evaluateConditions(filtros, {
+      lead: { pipeline_id },
+      event: { to_stage_id },
+      contact: { tags: etiquetas },
+    });
+  return {
+    funil: funil.name,
+    etapa: etapa.name,
+    passa_na_etapa: passa(funil.id, etapa.id, tags),
+    passa_em_outra_etapa: passa(funil.id, "outra-etapa", tags),
+    passa_em_outro_funil: passa("outro-funil", etapa.id, tags),
+    ...(entrada && {
+      etiqueta_exigida: entrada,
+      passa_sem_etiqueta: passa(funil.id, etapa.id, []),
+    }),
+  };
 }
 
 function percurso(acoes: unknown) {
@@ -121,46 +147,39 @@ export async function ensaiarRegra(
   const tarefa = await lerTarefaDaEtapa(c, r);
   if (tarefa) {
     const alvo = tarefa.tarefa;
-    const tags = tarefa.entrada ? [tarefa.entrada] : [];
-    const passa = (funil: string, etapa: string, etiquetas: string[]) =>
-      evaluateConditions(tarefa.filtros, {
-        lead: { pipeline_id: funil },
-        event: { to_stage_id: etapa },
-        contact: { tags: etiquetas },
-      });
     return {
       referencias,
       leitura: {
         ...base,
         estado: "ensaio_de_tarefa_por_etapa",
-        funil: alvo.funil.name,
-        etapa: alvo.etapa.name,
+        ...ensaiarEtapa({ ...alvo, entrada: tarefa.entrada, filtros: tarefa.filtros }),
         tarefa: alvo.titulo,
         prazo_em_dias: alvo.vence_em_dias,
         hoje: r.is_active ? "habilitada" : "regra_pausada",
         destinatario: "dono_do_negocio",
         sem_dono: "acao_pulada",
-        passa_na_etapa: passa(alvo.funil.id, alvo.etapa.id, tags),
-        passa_em_outra_etapa: passa(alvo.funil.id, "outra-etapa", tags),
-        passa_em_outro_funil: passa("outro-funil", alvo.etapa.id, tags),
-        ...(tarefa.entrada && {
-          etiqueta_exigida: tarefa.entrada,
-          passa_sem_etiqueta: passa(alvo.funil.id, alvo.etapa.id, []),
-        }),
         tarefa_criada_no_ensaio: false,
       },
     };
   }
   const primeira = await ensaiarPrimeiraMensagem(c, r);
   if (primeira) return { referencias, leitura: { ...base, ...primeira } };
+
+  const acao = percurso(r.actions);
+  const porEtapa =
+    r.trigger_event === "lead.stage_changed" &&
+    acao.estado === "iniciar_followup" &&
+    !acao.anteriores.length
+      ? await lerRecorteDeEtapa(c, r)
+      : null;
   if (
-    !eventosDeNegocio.has(r.trigger_event) ||
-    !gatilhoSemRecorte.safeParse(r.trigger_config ?? {}).success
+    !porEtapa &&
+    (!eventosDeNegocio.has(r.trigger_event) ||
+      !gatilhoSemRecorte.safeParse(r.trigger_config ?? {}).success)
   )
     return { referencias, leitura: { ...base, estado: "gatilho_requer_contexto_adicional" } };
-  const casos = ensaiarFiltro(r.conditions, r.trigger_event);
+  const casos = porEtapa ? ensaiarEtapa(porEtapa) : ensaiarFiltro(r.conditions, r.trigger_event);
   if (!casos) return { referencias, leitura: { ...base, estado: "filtro_requer_outros_dados" } };
-  const acao = percurso(r.actions);
   if (acao.estado !== "iniciar_followup")
     return {
       referencias,

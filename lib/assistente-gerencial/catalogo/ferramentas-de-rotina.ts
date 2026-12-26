@@ -73,7 +73,7 @@ export function ferramentasDeRotina({
     }),
     ensaiar_rotina: tool({
       description:
-        "Ensaia um evento novo na automação sem gravar. Em tarefa por etapa, compara negócios dentro e fora do filtro e informa o prazo e o responsável. Em acompanhamento, testa contatos fictícios e segue a primeira ação de iniciar fluxo alcançável. Use null para a regra se o editor dela estiver aberto. Informe o evento técnico se a pessoa especificou um evento (por exemplo message.received ou lead.created), ou null para testar o gatilho salvo.",
+        "Ensaia um evento novo na automação sem gravar. Em tarefa por etapa, compara negócios dentro e fora do filtro e informa o prazo e o responsável. Em acompanhamento, testa contatos fictícios e segue a primeira ação de iniciar fluxo alcançável. Use null para a regra se o editor dela estiver aberto. Mudança de etapa é lead.stage_changed. Use o evento técnico exato ou null para testar o gatilho salvo. Não invente códigos. Diga se a regra está pausada, se o filtro passa, qual fluxo seguiria e o tempo de espera quando disponível.",
       inputSchema: pedidoDeEnsaioDaRegra,
       execute: async (pedido) => {
         try {
