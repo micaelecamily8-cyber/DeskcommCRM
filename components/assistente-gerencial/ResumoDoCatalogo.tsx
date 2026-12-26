@@ -875,7 +875,11 @@ export function ResumoDoCatalogo({
   return (
     <>
       <strong>
-        {t("Criar ou conferir tarefa para mim")} · {p.contato.nome}
+        {p.responsavel
+          ? t("Tarefa para a equipe") + " · " + p.responsavel.nome
+          : t("Criar ou conferir tarefa para mim")}{" "}
+        · {p.contato.nome}
+        {p.para_vendedor && <> · {t("Responsável atual do negócio")}</>}
       </strong>
       <p>
         {p.titulo} ·{" "}

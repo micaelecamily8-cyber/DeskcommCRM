@@ -1,4 +1,28 @@
 export const TEXTOS_PLANOS_DO_OPERADOR = {
+  "Responsável atual do negócio": {
+    en: "Current deal owner",
+    es: "Responsable actual del negocio",
+  },
+  "Indique quem deve receber a tarefa. Não encontrei um vendedor no negócio aberto.": {
+    en: "Who should receive the task? I couldn't find a salesperson on the open deal.",
+    es: "¿Quién debe recibir la tarea? No encontré un vendedor en el negocio abierto.",
+  },
+  "Indique um único responsável ou peça a tarefa para o vendedor do negócio.": {
+    en: "Name one assignee or ask for the task to go to the deal owner.",
+    es: "Indica un único responsable o pide la tarea para el vendedor del negocio.",
+  },
+  "Não encontrei um negócio aberto nesse funil. Confirme o contato e o funil.": {
+    en: "I couldn't find an open deal in that pipeline. Check the contact and pipeline.",
+    es: "No encontré un negocio abierto en ese embudo. Confirma el contacto y el embudo.",
+  },
+  "O mesmo contato aparece em mais de um grupo. Reúna as ações dele em uma revisão.": {
+    en: "The same contact appears in multiple groups. Combine their actions in one review.",
+    es: "El mismo contacto aparece en varios grupos. Reúne sus acciones en una revisión.",
+  },
+  "Separe as ações que dependem de outra revisão antes de continuar.": {
+    en: "Separate actions that depend on another review before continuing.",
+    es: "Separa las acciones que dependen de otra revisión antes de continuar.",
+  },
   "Criar etapa": { en: "Create stage", es: "Crear etapa" },
   "Arquivar etapa vazia": { en: "Archive empty stage", es: "Archivar etapa vacía" },
   "Publicar versão": { en: "Publish version", es: "Publicar versión" },

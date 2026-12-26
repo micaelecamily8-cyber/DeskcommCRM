@@ -8,6 +8,7 @@ import { criarRascunho, revalidarRascunho, verificarRascunho } from "./rotinas";
 import { PATCH as editarRegra } from "@/app/api/v1/automation-rules/[id]/route";
 import { conferirRegra } from "./preparar-plano";
 import "server-only";
+import { revisarDestino } from "./destino-da-tarefa";
 import { conferirConsulta, gravarConsulta, revisarConsulta } from "./reserva-clinica";
 import {
   conferirSetor as conferirSetorDaEquipe,
@@ -262,7 +263,7 @@ async function verificar(
     .eq("id", id)
     .eq("organization_id", c.org)
     .eq("contact_id", p.contato.id)
-    .eq("assigned_to", c.usuario)
+    .eq("assigned_to", p.responsavel?.id ?? c.usuario)
     .eq("created_by", c.usuario)
     .maybeSingle()
     .throwOnError();
@@ -491,7 +492,7 @@ async function executar(
       }
     : {
         title: p.titulo,
-        assigned_to: c.usuario,
+        assigned_to: p.responsavel?.id ?? c.usuario,
         due_date: p.prazo,
         contact_id: p.contato.id,
         lead_id: vinculo(p, d),
@@ -532,7 +533,7 @@ async function executar(
       .from("crm_tasks")
       .select("id")
       .eq("organization_id", c.org)
-      .eq("assigned_to", c.usuario)
+      .eq("assigned_to", p.responsavel?.id ?? c.usuario)
       .eq("contact_id", p.contato.id)
       .eq("title", p.titulo)
       .eq("due_date", p.prazo);
@@ -543,6 +544,7 @@ async function executar(
     exigir(!data.length, "Já existe uma tarefa com esse título e prazo. Confira em Tarefas.");
   }
   exigir(confirmado, incerto);
+  if (!criar) await revisarDestino(c, p, d.passos);
   await antesDoEfeito(c, d);
   const req = new NextRequest(new URL(endpoint, origem), {
     method: "POST",
@@ -729,6 +731,7 @@ export async function revisarPendentes(
     } else if (p.tipo === "tarefa") {
       await acesso(c, "crm_tasks");
       exigir((incerto && i === 0) || Date.parse(p.prazo) > Date.now());
+      if (!(incerto && i === 0)) await revisarDestino(c, p, passos);
     } else throw new Impedimento(mudou);
   }
   return passos;

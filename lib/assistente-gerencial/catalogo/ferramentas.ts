@@ -12,7 +12,12 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { tool } from "@/lib/agent-engine/edge/llm/run-model-call";
 import { catalogoDoOperador } from "./catalogo-do-operador";
-import { incluirAjustesRevisados, pedidoComposto, prepararObjetivo } from "./objetivo-do-operador";
+import { reunirGrupos } from "./grupos-do-objetivo";
+import {
+  incluirAjustesRevisados,
+  objetivoPorGrupos,
+  prepararObjetivo,
+} from "./objetivo-do-operador";
 import { proporAcaoCampanha } from "./acao-de-campanha";
 import { proporSetor } from "./setor-da-equipe";
 import { consultarIntegracaoClinica } from "./leituras-da-clinica";
@@ -92,7 +97,7 @@ export function ferramentasDaConta({
   let visiveis: ReturnType<typeof destinos> | undefined;
   let pedidosDePlano = 0;
   const ajustesAvulsos = new Map<number, Plano>();
-  const objetivosPreparados: Plano[][] = [];
+  const objetivosPreparados = new Map<number, Plano[]>();
   function registrarImpedimento(estado: string, motivo: string, fonte = "agenda_e_canais") {
     const resultado = { estado, motivo };
     fontes.add(fonte);
@@ -947,12 +952,12 @@ export function ferramentasDaConta({
           }),
           preparar_objetivo: tool({
             description:
-              "Prepara cadastros, alterações comerciais, tarefas, materiais, memória, vínculos de IA, roteadores, repasses e campanhas. Consulte primeiro os registros e produtos. Para mover um negócio use comercial por nomes do contato e passo mover_negocio, com funil e etapa de destino. O servidor confere se há só um negócio aberto da pessoa no funil, sem exigir título. Para corrigir telefone, e-mail ou nome de preferência use comercial.publico por nomes com uma única pessoa e passos com tipo tratamento, campo phone_number, email ou display_name e depois igual ao valor informado na mensagem, com telefone internacional. Para homônimos use cadastro com nome e email. Em pessoas, se_ausente=cadastrar só com pedido explícito. Use null para blocos não solicitados. Criação de agente, fluxo ou regra usa preparar_implantacao. Não grava.",
-            inputSchema: pedidoComposto,
+              "Prepara cadastros, alterações comerciais, tarefas, materiais, memória, vínculos de IA, roteadores, repasses e campanhas. Inclua TODOS os grupos comerciais em grupos_comerciais numa só chamada. Se os passos, destinos ou prazos diferem entre clientes, use um grupo por público distinto. Conte os grupos antes de propor. Cada contato aparece em um único grupo. Para vincular uma tarefa ao cartão existente sem criá-lo ou movê-lo, use usar_negocio com o funil antes da tarefa. Em tarefa, para_vendedor=true usa o vendedor do cartão anterior de cada contato. Para pessoa indicada use responsavel com nome exato, sem para_vendedor. Para si omita ambos. Consulte primeiro os registros e produtos. Para mover um negócio use um grupo por nomes do contato e passo mover_negocio, com funil e etapa de destino. O servidor confere se há só um negócio aberto da pessoa no funil, sem exigir título. Para corrigir telefone, e-mail ou nome de preferência use o público do grupo por nomes com uma única pessoa e passos com tipo tratamento, campo phone_number, email ou display_name e depois igual ao valor informado na mensagem, com telefone internacional. Para homônimos use cadastro com nome e email. Em pessoas, se_ausente=cadastrar só com pedido explícito. Use null para blocos não solicitados. Criação de agente, fluxo ou regra usa preparar_implantacao. Não grava.",
+            inputSchema: objetivoPorGrupos,
             execute: async (pedido) => {
-              pedidosDePlano++;
+              const ordem = ++pedidosDePlano;
               try {
-                for (const op of pedido.comercial?.passos ?? []) {
+                for (const op of pedido.grupos_comerciais?.flatMap((g) => g.passos) ?? []) {
                   if (op.tipo === "tratamento")
                     validarCorrecao(op.campo, op.depois, ultimaMensagem);
                 }
@@ -965,12 +970,12 @@ export function ferramentasDaConta({
                   await contextoDoRascunho(),
                   caminho,
                   fuso,
-                  pedido,
+                  { ...pedido, comercial: pedido.grupos_comerciais },
                   tarefasConsultadas,
                   produtosConsultados,
                   fontesComerciais,
                 );
-                objetivosPreparados.push(grupos);
+                objetivosPreparados.set(ordem, grupos);
 
                 fontes.add("operacoes_da_conta");
                 return { estado: "aguardando_confirmacao", grupos: grupos.length };
@@ -990,12 +995,9 @@ export function ferramentasDaConta({
     temPedido: () => pedidosDePlano > 0,
     concluir: () => {
       if (!pedidosDePlano) return [];
-      if (
-        objetivosPreparados.length > 1 ||
-        pedidosDePlano !== ajustesAvulsos.size + objetivosPreparados.length
-      )
+      if (pedidosDePlano !== ajustesAvulsos.size + objetivosPreparados.size)
         throw new Impedimento("Qual mudança você quer revisar primeiro?");
-      const base = objetivosPreparados[0] ?? [];
+      const base = reunirGrupos(objetivosPreparados);
       const ajustes = [...ajustesAvulsos].sort(([a], [b]) => a - b).map(([, p]) => p);
       const grupos =
         ajustes.length === 1 && !base.length

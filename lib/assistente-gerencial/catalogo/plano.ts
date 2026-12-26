@@ -61,8 +61,11 @@ export const passosComerciais = [
     mover_se_aberto: z.boolean().nullable().optional(),
   }),
   z.strictObject({ tipo: z.literal("mover_negocio"), funil: nome, etapa: nome }),
+  z.strictObject({ tipo: z.literal("usar_negocio"), funil: nome }),
   z.strictObject({
     tipo: z.literal("tarefa"),
+    responsavel: nome.nullable().optional(),
+    para_vendedor: z.boolean().nullable().optional(),
     titulo: nome,
     dia: z.iso.date(),
     hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -392,6 +395,8 @@ export const passo = z.discriminatedUnion("tipo", [
   }),
   z.strictObject({
     tipo: z.literal("tarefa"),
+    responsavel: z.strictObject({ id, nome }).optional(),
+    para_vendedor: z.literal(true).optional(),
     contato: referenciaComercial,
     titulo: nome,
     prazo: instante,

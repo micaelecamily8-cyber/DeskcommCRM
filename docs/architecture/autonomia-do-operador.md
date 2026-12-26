@@ -27,3 +27,13 @@ Os serviços de etapas e de versões são compartilhados com as operações nati
 - **Responsabilidade e limites**. A empresa, a pessoa e o estado revisado delimitam a mudança. O suporte em leitura não pode escrever. O agente de atendimento mantém seu próprio ciclo de execução.
 - **Conflitos e recuperação**. Uma revisão antiga exige nova leitura. Na retomada, conferir o progresso já salvo e o registro da operação antes de criar outra ação.
 - **Observação**. Conferir auditoria, recibo e estado final sem copiar credenciais ou dados pessoais para os registros de teste. Exercitar os casos de recusa em `lib/assistente-gerencial/catalogo/mudancas.test.ts` e de atraso em `lib/assistente-gerencial/recibo-do-operador.test.ts`.
+
+## Pedidos com vários públicos
+
+O operador pode descrever tratamentos diferentes para grupos distintos. A ferramenta `preparar_objetivo` recebe a lista em `grupos_comerciais`. A seleção, o fuso, a correspondência dos contatos e a permissão de cada operação são conferidos antes de devolver as revisões. Cada grupo preserva os próprios índices de cartão e os próprios recibos. Se um contato aparecer em dois grupos, a pessoa precisa reunir as instruções. O limite continua em oito revisões de até doze passos cada.
+
+- **Vínculo**. O passo `usar_negocio` procura um único cartão aberto do contato no funil. Se o cartão faltar, a revisão é recusada. Um pedido de criação ou movimentação usa a operação específica.
+- **Destino da tarefa**. `responsavel` identifica uma pessoa da equipe pelo nome. `para_vendedor` resolve o dono do cartão para cada contato. Sem os dois, a tarefa fica com o operador. A revisão mostra o destinatário e a referência ao cartão.
+- **Confirmação**. A rota de planos confere o estado da empresa, a equipe, o vínculo e os recibos anteriores. A criação usa a rota de tarefas e uma chave que inclui o responsável. O servidor relê a tarefa por empresa, autor, contato, destinatário e cartão e confere prazo e título.
+- **Interrupção**. Uma troca de vendedor ou uma revisão adulterada interrompe a execução. Uma confirmação anterior permanece gravada. A pessoa pode consultar o que ocorreu no painel de revisão e pedir um plano atualizado. Grupos independentes podem ser confirmados em outra ordem.
+- **Cobertura**. `catalogo/fichas-do-plano.test.ts` cobre o pedido, a revisão e a gravação com dependências simuladas. A separação de grupos verifica o que o modelo submeteu. A interpretação de cada frase da pessoa ainda requer conferência na revisão. Uma tarefa pontual e uma automação para eventos futuros seguem caminhos próprios.

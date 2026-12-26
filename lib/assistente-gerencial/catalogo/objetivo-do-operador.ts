@@ -49,6 +49,11 @@ export const pedidoComposto = z.strictObject({
   cadastros: z.array(cadastroComercial).max(8).nullable(),
   atendimentos: z.array(pedidoDeRepasse).max(8).nullable(),
 });
+// O modelo entrega todos os públicos na mesma chamada. Os planos já assinados
+// continuam usando a seleção individual de cada revisão.
+export const objetivoPorGrupos = pedidoComposto.omit({ comercial: true }).extend({
+  grupos_comerciais: z.array(pedidoComposto.shape.comercial.unwrap()).max(8).nullable(),
+});
 const grande =
   "O pedido ultrapassa o limite de uma revisão. Reduza o público ou separe os objetivos.";
 function blocos<T>(itens: T[], tamanho: number) {
@@ -145,7 +150,10 @@ export async function prepararObjetivo(
   c: ContextoPlano,
   caminho: string,
   fuso: string | undefined,
-  pedido: Omit<z.infer<typeof pedidoComposto>, "atendimentos" | "cadastros"> & {
+  pedido: Omit<z.infer<typeof pedidoComposto>, "atendimentos" | "cadastros" | "comercial"> & {
+    comercial:
+      | z.infer<typeof pedidoComposto>["comercial"]
+      | z.infer<typeof objetivoPorGrupos>["grupos_comerciais"];
     cadastros?: z.infer<typeof pedidoComposto>["cadastros"];
     atendimentos?: z.infer<typeof pedidoComposto>["atendimentos"];
   },
@@ -157,6 +165,11 @@ export async function prepararObjetivo(
   const cadastros = [...(pedido.cadastros ?? []), ...propostas.map((p) => p.cadastro)];
   if (cadastros.length > 8) throw new Impedimento("Revise até oito cadastros por vez.");
   const autorizadas = new Set((await catalogoDoOperador(c)).map((o) => o.id));
+  const comerciais = Array.isArray(pedido.comercial)
+    ? pedido.comercial
+    : pedido.comercial
+      ? [pedido.comercial]
+      : [];
   const necessarias: Operacao[] = [
     ...(pedido.configuracoes_ia ?? []).map((q) => q.tipo),
     ...(pedido.ajustes ?? []).map(operacaoDoAjuste),
@@ -164,10 +177,12 @@ export async function prepararObjetivo(
     ...(cadastros.some((q) => q.tipo === "proposta" && q.itens.some((i) => i.codigo_produto))
       ? ["produto" as const]
       : []),
-    ...(pedido.comercial?.passos.map((p) => p.tipo) ?? []),
+    ...comerciais.flatMap((g) =>
+      g.passos.map((p) => (p.tipo === "usar_negocio" ? "negocio" : p.tipo)),
+    ),
   ];
-  if (pedido.comercial?.publico.por === "pessoas") necessarias.push("ficha");
-  if (pedido.comercial?.passos.some((p) => p.tipo === "negocio" && p.mover_se_aberto))
+  if (comerciais.some((g) => g.publico.por === "pessoas")) necessarias.push("ficha");
+  if (comerciais.some((g) => g.passos.some((p) => p.tipo === "negocio" && p.mover_se_aberto)))
     necessarias.push("mover_negocio");
   for (const atendimento of pedido.atendimentos ?? []) {
     if (atendimento.atendente) necessarias.push("repasse");
@@ -177,8 +192,9 @@ export async function prepararObjetivo(
   if (!necessarias.length || necessarias.some((o) => !autorizadas.has(o)))
     throw new Impedimento("Sem permissão para esta operação.");
   let grupos: Plano[] = [];
-  const comercial = pedido.comercial;
-  if (comercial) {
+  const pessoasRevisadas = new Set<string>();
+  const identificadores = new Set<string>();
+  for (const comercial of comerciais) {
     if (!fuso) throw new Impedimento("Informe os contatos e confira o fuso da aba.");
     const publico = comercial.publico;
     const porFicha = publico.por === "pessoas";
@@ -208,9 +224,7 @@ export async function prepararObjetivo(
                 (await selecionar(c, publico, fuso, 24)).map((p) => p.id),
                 maximo,
               ).map((selecionados) => ({ ...publico, selecionados }));
-    if (publicos.length > 8) throw new Impedimento(grande);
-    const pessoasRevisadas = new Set<string>();
-    const identificadores = new Set<string>();
+    if (grupos.length + publicos.length > 8) throw new Impedimento(grande);
     for (const publico of publicos) {
       const fichas: Ficha[] = [];
       if (publico.por === "pessoas") {
@@ -232,7 +246,9 @@ export async function prepararObjetivo(
       });
       if (!r.plano) throw new Impedimento(r.erro);
       const pessoasDoGrupo = new Set(
-        r.plano.dados.passos.flatMap((p) => ("contato" in p ? [p.contato.id] : [])),
+        r.plano.dados.passos.flatMap((p) =>
+          "contato" in p ? [p.contato.id] : p.tipo === "ficha" ? [p.id] : [],
+        ),
       );
       for (const id of pessoasDoGrupo) {
         if (pessoasRevisadas.has(id))
