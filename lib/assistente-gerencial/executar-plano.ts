@@ -73,6 +73,10 @@ async function verificar(
     );
     return { id, versao: data.updated_at };
   }
+  if (p.tipo !== "tarefa") {
+    const { conferirDaEquipe } = await import("./operacao-entre-areas");
+    return conferirDaEquipe(c, p, id);
+  }
   await acesso(c, "crm_tasks");
   const { data } = await c.db
     .from("crm_tasks")
@@ -80,7 +84,7 @@ async function verificar(
     .eq("id", id)
     .eq("organization_id", c.org)
     .eq("contact_id", p.contato.id)
-    .eq("assigned_to", c.usuario)
+    .eq("assigned_to", p.responsavel?.id ?? c.usuario)
     .eq("created_by", c.usuario)
     .maybeSingle()
     .throwOnError();
@@ -143,6 +147,14 @@ async function executar(
     exigirResultado(resposta.ok);
     return p.id;
   }
+  if (p.tipo !== "negocio" && p.tipo !== "tarefa") {
+    const { executarDaEquipe } = await import("./operacao-entre-areas");
+    return executarDaEquipe(c, p, confirmado, origem, () => antesDoEfeito(c, d));
+  }
+  if (p.tipo === "tarefa" && p.responsavel) {
+    const { resolverResponsavel } = await import("./operacao-entre-areas");
+    mesmo(await resolverResponsavel(c, p.responsavel.nome), p.responsavel);
+  }
   const criar = p.tipo === "negocio";
   await acesso(c, criar ? "crm_leads" : "crm_tasks");
   const endpoint = criar ? "/api/v1/leads" : "/api/v1/tasks";
@@ -156,7 +168,7 @@ async function executar(
       }
     : {
         title: p.titulo,
-        assigned_to: c.usuario,
+        assigned_to: p.responsavel?.id ?? c.usuario,
         due_date: p.prazo,
         contact_id: p.contato.id,
         lead_id: vinculo(p, d),
@@ -197,7 +209,7 @@ async function executar(
       .from("crm_tasks")
       .select("id")
       .eq("organization_id", c.org)
-      .eq("assigned_to", c.usuario)
+      .eq("assigned_to", p.responsavel?.id ?? c.usuario)
       .eq("contact_id", p.contato.id)
       .eq("title", p.titulo)
       .eq("due_date", p.prazo);
@@ -272,7 +284,14 @@ export async function revisarPendentes(
       passos[indice] = atual;
     } else if (p.tipo === "tarefa") {
       await acesso(c, "crm_tasks");
+      if (p.responsavel) {
+        const { resolverResponsavel } = await import("./operacao-entre-areas");
+        mesmo(await resolverResponsavel(c, p.responsavel.nome), p.responsavel);
+      }
       exigir((incerto && i === 0) || Date.parse(p.prazo) > Date.now());
+    } else if (p.tipo !== "regra") {
+      const { revisarDaEquipe } = await import("./operacao-entre-areas");
+      await revisarDaEquipe(c, p, incerto && i === 0);
     } else throw new Impedimento(mudou);
   }
   return passos;
