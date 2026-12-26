@@ -100,7 +100,7 @@ export async function consultarComercial(
         (
           await c.db
             .from("crm_pipelines")
-            .select("name,crm_stages(name,position)")
+            .select("name,crm_stages!crm_stages_pipeline_id_fkey(name,position)")
             .eq("organization_id", c.org)
             .eq("crm_stages.organization_id", c.org)
             .eq("is_archived", false)

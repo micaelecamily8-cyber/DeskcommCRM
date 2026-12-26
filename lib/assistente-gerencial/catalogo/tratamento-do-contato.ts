@@ -63,11 +63,8 @@ export async function prepararTratamento(
 
 export async function conferirTratamento(c: ContextoPlano, p: Tratamento, gravado: boolean) {
   const ficha = await lerFicha(c, p.contato.id);
-  if (
-    gravado
-      ? ficha.display_name !== p.depois
-      : ficha.updated_at !== p.contato.versao || ficha.display_name !== p.antes
-  )
+  const esperado = gravado ? p.depois : p.antes;
+  if (ficha.display_name !== esperado || (!gravado && ficha.updated_at !== p.contato.versao))
     throw new Impedimento(mudou);
   return { id: ficha.id, versao: ficha.updated_at };
 }
