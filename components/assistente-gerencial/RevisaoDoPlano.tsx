@@ -389,7 +389,10 @@ export function RevisaoDoPlano({
       {proximo?.tipo === "regra" && proximo.ativa && (
         <p>{t("A pausa impede novos disparos. Ela, por si só, não explica falhas anteriores.")}</p>
       )}
-      {plano.dados.dependencias && <DependenciasDaEmpresa estado={plano.dados.dependencias} />}
+      {plano.dados.dependencias &&
+        passos.some((p) => p.tipo === "implantacao" && p.conteudo.recurso !== "funil") && (
+          <DependenciasDaEmpresa estado={plano.dados.dependencias} />
+        )}
       <ol className="divide-y divide-border">
         {passos.map((p, i) => (
           <li className="py-2" key={i}>

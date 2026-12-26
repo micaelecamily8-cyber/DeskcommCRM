@@ -170,3 +170,28 @@ it("mostra o destinatário e exige um novo clique antes da próxima operação d
     expect.any(Object),
   );
 });
+
+it("não mostra avisos de publicação ou canais quando só se cria o funil", () => {
+  const revisao = plano();
+  revisao.dados.dependencias = { canal: false, credencial: false };
+  revisao.dados.passos = [
+    {
+      tipo: "implantacao",
+      modo: "criar",
+      id: crypto.randomUUID(),
+      anterior: null,
+      fluxo_id: null,
+      materiais: [],
+      destino: null,
+      etapas: [],
+      conteudo: { recurso: "funil", nome: "Ateliê", etapas_abertas: ["Medidas"] },
+    },
+  ];
+  render(
+    <RevisaoDoPlano revisao={{ plano: revisao }} atualizar={vi.fn()} ativa contexto="teste" />,
+  );
+  expect(screen.getByText(/Ateliê/)).toBeTruthy();
+  expect(
+    screen.queryByText(/Antes de publicar|Nenhum canal|Nenhuma credencial|Automações novas/),
+  ).toBeNull();
+});

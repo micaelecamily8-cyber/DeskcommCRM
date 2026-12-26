@@ -265,3 +265,20 @@ Os exemplos são casos de teste e não devem determinar o roteiro da conversa.
   de pedir dados de um caso específico. Não deve atribuir uma falha antiga à pausa atual.
 - Peça visitas para pessoas e horários não identificados. O assistente deve perguntar
   pelos dados ausentes sem propor gravação nem escolher contatos por conta própria.
+
+### O que a pessoa vê ao revisar ou retomar
+
+- Uma revisão que só cria ou reutiliza um funil não exige canal ou publicação. Os avisos
+  de implantação continuam disponíveis quando a proposta inclui outros recursos.
+- Uma regra visível e consultada pode explicar o bloqueio atual mesmo se faltar um
+  contato para investigar o passado. Se o modelo pedir esse contato sem preparar
+  mudanças, uma síntese adicional sem ferramentas usa as leituras de regras desta
+  solicitação. A resposta mantém a pergunta e as opções. Sem leitura autorizada do
+  estado, a pergunta não dispara essa síntese.
+- A descrição de cada parte deve fazer sentido sem o histórico da conversa. O modelo
+  é orientado a preservar os filtros e nomes exatos, sem dados sensíveis, e a perguntar
+  se faltar um dado na retomada. A descrição continua sendo uma intenção. O servidor
+  confere os alvos da proposta e a pessoa revisa antes de confirmar.
+- Para testar, feche a conversa após concluir o funil. Em Revisões salvas, abra o
+  resultado e prepare a próxima parte. Confira a etiqueta, o destino e as pessoas
+  selecionadas antes de confirmar, inclusive após uma alteração concorrente.

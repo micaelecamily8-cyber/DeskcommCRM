@@ -588,3 +588,35 @@ it.each([false, true])(
     }
   },
 );
+
+it.each([false, true])(
+  "preserva a pergunta e só sintetiza se conferiu a regra (%s)",
+  async (visivel) => {
+    const modelo = vi.mocked(responderComIaDaEmpresa);
+    vi.mocked(investigar).mockResolvedValueOnce(
+      visivel ? ({ ativa_agora: false } as never) : ({ estado: "nenhuma_regra_visivel" } as never),
+    );
+    const pergunta = "Qual é o contato?";
+    modelo
+      .mockImplementationOnce(async ({ tools }) => {
+        await tools!.investigar_operacao!.execute!({ alvo: "regra", nome: "Chaves" }, ferramentas);
+        await tools!.perguntar_ao_operador!.execute!(
+          { pergunta, sugestoes: ["Localizar depois"] },
+          ferramentas,
+        );
+        return { result: { text: "" } } as never;
+      })
+      .mockImplementationOnce(async ({ tools, messages }) => {
+        expect(tools).toBeUndefined();
+        expect(messages.at(-1)?.content).toContain('"ativa_agora":false');
+        return { result: { text: "A regra está pausada." } } as never;
+      });
+    const { data } = await (
+      await pedir({ modo: "conversar", caminho: "/app/tasks", conversa_id: null })
+    ).json();
+    expect(data.resposta).toBe(visivel ? "A regra está pausada.\n\n" + pergunta : pergunta);
+    expect(data.sugestoes).toEqual(["Localizar depois"]);
+    expect(data.plano).toBeUndefined();
+    expect(modelo).toHaveBeenCalledTimes(visivel ? 2 : 1);
+  },
+);
