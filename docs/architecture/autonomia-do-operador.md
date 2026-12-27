@@ -112,4 +112,19 @@ A implementação em `lib/assistente-gerencial/catalogo/tarefa-da-entrada.ts` in
 
 Para ativar, o servidor compara a origem dos negócios pendentes da organização com a entrada revisada. Considera apenas eventos da entidade aceita pelo motor, ignorando a cópia legada do banco. Lê no máximo cem eventos e recusa ativar se a leitura for incompleta ou um evento não identificar o negócio. Consulta com acesso administrativo apenas após os controles da empresa e do operador. Nenhum conteúdo da fila vai para o modelo. A consulta é uma verificação anterior à escrita, sem travar a chegada de novos eventos.
 
-O fechamento do ciclo cabe ao motor de automações e à fila do CRM. A deduplicação normal depende do registro de consumo do evento. Invocar a ação diretamente duas vezes não oferece a mesma proteção. O teste da fila não garante execução única se o processo cair entre a gravação da tarefa e a marcação do consumo.
+O fechamento do ciclo cabe ao motor de automações e à fila do CRM. Na etapa 21 a fila evitava reprocessar eventos consumidos, mas duas chamadas diretas ainda podiam criar duas tarefas. A etapa 22 protege a criação durante essa janela.
+
+## Etapa 22 — Recuperar um pedido interrompido
+
+**Destino.** A recuperação é parte do assistente opcional. A proteção contra tarefas duplicadas pertence à operação de automação compartilhada. A fila executa a mesma regra independentemente de quem a criou.
+
+| Entrada | Prova e efeito | Quando não há prova |
+| --- | --- | --- |
+| Revisões salvas → Retomar revisão | O servidor valida a assinatura, empresa, pessoa e permissões. Em uma revisão válida e inalterada no estado `checking`, tenta conferir apenas o passo interrompido de negócio, tarefa ou rascunho. | A consulta não executa a ação. Falta de confirmação mantém a pendência. Mudança de condições ou de acesso pode impedir a abertura. Revisão expirada pede renovação. |
+| Cadastro → mudança de etapa → tarefa | A releitura de negócio verifica o vínculo e o destino. A tarefa exige recibo da rota e conferência do registro. A atualização do progresso compara a assinatura e o estado. | A mesma confirmação em outra aba não pode executar o próximo passo. A pessoa decide quando seguir. O saldo do pedido ainda leva em conta outros grupos pendentes. |
+| Fila → criação avulsa de tarefa | A empresa, o evento, a regra e a posição da ação formam um UUID estável. A chave primária impede a segunda inclusão concorrente. O perdedor relê empresa, negócio, contato, responsável e título antes de aceitar a tarefa. | Se os vínculos divergirem, a execução indica falha. A recuperação não repete aviso, auditoria de criação ou atividade. Não recompõe um aviso perdido. |
+| Conversa → diagnóstico por contato | A ferramenta de diagnóstico também lê o evento de criação de negócio. Confere o contato, a regra, o evento e a tarefa do recibo. Distingue o responsável fixo do dono atual. | Resultado ambíguo não oferece reposição. A correção de vendedor continua específica para a mudança de etapa. |
+
+**Rastreabilidade.** A janela usa `app/api/v1/assistente-gerencial/revisoes/route.ts` e `lib/assistente-gerencial/progresso-do-plano.ts`. O evento de auditoria `assistant.plan_step_verified` indica quando a confirmação veio de consulta. O registro de automação indica `recuperada` quando reutilizou uma tarefa. Em Tarefas e no histórico do negócio, o operador pode conferir a tarefa e sua atividade. Os testes de progresso, diagnóstico e criação cobrem perda de resposta, cancelamento, ausência de prova e repetição.
+
+**Limites.** A identidade vale para a criação avulsa com índice da ação no motor e enquanto existir a linha da tarefa. Não alcança tarefas antigas com ID aleatório, anexos em pendências, eventos diferentes ou mensagens externas. Trocar o título da tarefa salva ou reatribuí-la pode impedir a confirmação. Não há garantia de execução única de todos os efeitos secundários de uma regra.

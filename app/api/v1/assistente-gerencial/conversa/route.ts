@@ -561,7 +561,7 @@ async function interpretar(
           : {}),
         diagnosticar_tarefa_da_regra: tool({
           description:
-            "Confere a última execução de uma regra de tarefa por mudança de etapa para um contato pelo nome exato, o evento, o negócio e a tarefa resultante. Somente leitura. Se uma tarefa de automação faltou ou pedem confirmar a correção, use diagnosticar_tarefa_da_regra com o contato exato e a regra. Peça o dado ausente. Diferencie execução, tarefa conferida, evento ainda não comprovado e configuração atual. O motivo sem_dono sozinho não identifica de quem faltou o responsável. Nunca trate a falta de recibo como defeito. Se não houver correção segura, explique e dê um relato reproduzível com horários, esperado, observado e próximo teste, sem nomes, IDs, conteúdo privado ou segredos.",
+            "Confere a última execução de uma regra de tarefa por criação de negócio ou mudança de etapa para um contato pelo nome exato, o evento, o negócio e a tarefa resultante. Somente leitura. Se uma tarefa de automação faltou ou pedem confirmar a correção, use diagnosticar_tarefa_da_regra com o contato exato e a regra. Peça o dado ausente. Diferencie execução, tarefa conferida, evento ainda não comprovado e configuração atual. O motivo sem_dono sozinho não identifica de quem faltou o responsável. Nunca trate a falta de recibo como defeito. Se não houver correção segura, explique e dê um relato reproduzível com horários, esperado, observado e próximo teste, sem nomes, IDs, conteúdo privado ou segredos.",
           inputSchema: alvoDaTarefa,
           execute: async (pedido) => {
             try {

@@ -25,7 +25,11 @@ import { propostaDeJornada } from "./jornada";
 vi.mock("@/lib/env", () => ({ env: { AI_CRED_AES_KEY: Buffer.alloc(32, 8).toString("base64") } }));
 vi.mock("@/lib/db", () => ({ query: vi.fn(), queryOne: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
-vi.mock("./executar-plano", () => ({ avancar: vi.fn(), revisarPendentes: vi.fn() }));
+vi.mock("./executar-plano", () => ({
+  incerto: "pendência",
+  avancar: vi.fn(),
+  revisarPendentes: vi.fn(),
+}));
 
 const c = {
   org: randomUUID(),
@@ -326,4 +330,48 @@ it("recalcula o saldo do grupo salvo ao abrir o resultado em outra sessão", asy
   expect((await retomarPlano(c, a.dados.id)).saldo).toBe("pendente");
   expect((await retomarPlano(c, a.dados.id)).saldo).toBe("conferido");
   expect(avancar).not.toHaveBeenCalled();
+});
+
+it("ao reabrir recupera apenas o passo gravado e deixa o seguinte para a pessoa", async () => {
+  const p = plano();
+  const seguinte = assinarPlano({
+    ...p.dados,
+    conferidos: [{ id: randomUUID(), versao: new Date().toISOString() }],
+  });
+  vi.mocked(queryOne)
+    .mockResolvedValueOnce({ plan: p, state: "checking" })
+    .mockResolvedValueOnce({ state: "ready" });
+  vi.mocked(avancar).mockResolvedValueOnce(seguinte);
+  expect(await retomarPlano(c, p.dados.id)).toEqual({ plano: seguinte, incerto: false });
+  expect(avancar).toHaveBeenCalledExactlyOnceWith(c, p.dados, false, "http://localhost");
+  expect(queryOne).toHaveBeenLastCalledWith(expect.stringContaining("plan->>'assinatura'=$4"), [
+    c.org,
+    c.usuario,
+    p.dados.id,
+    p.assinatura,
+    seguinte,
+    "ready",
+  ]);
+});
+it("sem prova mantém a revisão bloqueada e não repete a gravação", async () => {
+  const p = plano();
+  vi.mocked(queryOne).mockResolvedValueOnce({ plan: p, state: "checking" });
+  vi.mocked(avancar).mockRejectedValueOnce(Error("pendência"));
+  expect(await retomarPlano(c, p.dados.id)).toEqual({ plano: p, incerto: true });
+  expect(queryOne).toHaveBeenCalledTimes(1);
+  expect(avancar).toHaveBeenCalledExactlyOnceWith(c, p.dados, false, "http://localhost");
+});
+it("recusa confirmação da recuperação se outra aba cancelou", async () => {
+  const p = plano();
+  vi.mocked(queryOne)
+    .mockResolvedValueOnce({ plan: p, state: "checking" })
+    .mockResolvedValueOnce({ state: "cancelled" });
+  vi.mocked(avancar).mockResolvedValueOnce(
+    assinarPlano({
+      ...p.dados,
+      conferidos: [{ id: randomUUID(), versao: new Date().toISOString() }],
+    }),
+  );
+  await expect(retomarPlano(c, p.dados.id)).rejects.toThrow("não está disponível");
+  expect(avancar).toHaveBeenCalledExactlyOnceWith(c, p.dados, false, "http://localhost");
 });

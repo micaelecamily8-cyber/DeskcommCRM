@@ -3,7 +3,7 @@ import { correspondeAoRecibo, idDaContinuacao, proximaParte } from "./coordenar-
 import { query, queryOne } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { assinarPlano, planoValido } from "./assinatura-do-plano";
-import { avancar, revisarPendentes } from "./executar-plano";
+import { avancar, incerto, revisarPendentes } from "./executar-plano";
 import { temProxima } from "./jornada";
 import { planoAssinado, type Plano, type SaldoDoPedido } from "./plano";
 import { Impedimento, type ContextoPlano } from "./preparar-plano";
@@ -141,7 +141,10 @@ export function listarProgresso(c: ContextoPlano) {
   );
 }
 
-export async function retomarPlano(c: ContextoPlano, id: string) {
+export async function retomarPlano(
+  c: ContextoPlano,
+  id: string,
+): Promise<{ plano: Plano; incerto: boolean; saldo?: SaldoDoPedido; alterados?: number[] }> {
   const r = await ler(c, id);
   const passos = await revisarPendentes(c, r.plan.dados, r.state === "checking", true);
   const alterados = passos.flatMap((p, i) =>
@@ -149,8 +152,19 @@ export async function retomarPlano(c: ContextoPlano, id: string) {
   );
   if (r.state === "done")
     return { plano: r.plan, incerto: false, saldo: await conferirResultado(c, r.plan) };
-  if (!alterados.length && Date.parse(r.plan.dados.vence) > Date.now())
+  if (!alterados.length && Date.parse(r.plan.dados.vence) > Date.now()) {
+    if (r.state === "checking" && permiteRecuperar(r.plan)) {
+      // A aba anterior pode ter caído após a gravação na rota nativa.
+      // Consultar um único passo, sem confirmar nem prosseguir em nome da pessoa.
+      const resultado = await relerPasso(c, r.plan);
+      if (resultado) {
+        const plano = await guardarConferencia(c, r.plan, resultado, true);
+        const fim = plano.dados.conferidos.length === plano.dados.passos.length;
+        return { plano, incerto: false, ...(fim && { saldo: await conferirResultado(c, plano) }) };
+      }
+    }
     return { plano: r.plan, incerto: r.state === "checking" };
+  }
   const vence = new Date(Math.min(Date.now() + 15 * 60000, r.expires_at.getTime())).toISOString();
   const plano = assinarPlano({ ...r.plan.dados, passos, vence });
   const ok = await queryOne(
@@ -248,6 +262,31 @@ export async function avancarPersistido(
     if (!marcado) throw new Impedimento(pendente);
   } else if (r.state !== "checking") throw new Impedimento(indisponivel);
   const resultado = await avancar(c, p.dados, confirmar, origem);
+  return guardarConferencia(c, p, resultado, !confirmar);
+}
+
+// Negócio e tarefa exigem o recibo da rota nativa. O rascunho tem ID
+// pré-assinado e sua releitura compara a configuração completa.
+function permiteRecuperar(p: Plano) {
+  const passo = p.dados.passos[p.dados.conferidos.length];
+  const alvo = passo?.tipo === "catalogo" ? passo.acao : passo;
+  return alvo?.tipo === "negocio" || alvo?.tipo === "tarefa" || alvo?.tipo === "rascunho";
+}
+
+async function relerPasso(c: ContextoPlano, p: Plano) {
+  try {
+    return await avancar(c, p.dados, false, "http://localhost");
+  } catch (erro) {
+    // Sem prova a revisão permanece incerta. A abertura já revalidou os
+    // acessos em revisarPendentes. Nunca converter a falta em autorização.
+    if (erro instanceof Impedimento || (erro instanceof Error && erro.message === incerto))
+      return null;
+    throw erro;
+  }
+}
+
+async function guardarConferencia(c: ContextoPlano, p: Plano, resultado: Plano, consulta: boolean) {
+  const id = p.dados.id;
   const completo = resultado.dados.conferidos.length === resultado.dados.passos.length;
   const salvo = await queryOne<{ state: Registro["state"] }>(
     `update public.assistant_plan_progress
@@ -263,7 +302,7 @@ export async function avancarPersistido(
     resourceType: "assistant_plan",
     resourceId: id,
     requestId: c.requestId,
-    metadata: { passos_conferidos: resultado.dados.conferidos.length },
+    metadata: { passos_conferidos: resultado.dados.conferidos.length, somente_consulta: consulta },
   });
   return resultado;
 }
