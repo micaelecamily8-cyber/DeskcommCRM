@@ -1,6 +1,7 @@
 name: Homologação isolada do assistente ba1f5c90f3
 
 on:
+  workflow_dispatch:
   push:
     branches: ["ci/homologacao-integrada-ba1f5c90f3"]
 
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   pacote:
-    if: github.repository == 'micaelecamily8-cyber/DeskcommCRM'
+    if: github.repository == 'micaelecamily8-cyber/DeskcommCRM' && github.ref == 'refs/heads/ci/homologacao-integrada-ba1f5c90f3'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     name: "Pacote • ${{ matrix.tarefa }}"
