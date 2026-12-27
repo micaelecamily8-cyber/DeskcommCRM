@@ -74,6 +74,53 @@ function descrever(p: Passo, texto: string) {
         : undefined,
   };
   switch (a.tipo) {
+    case "cadastro_comercial": {
+      const c = a.cadastro;
+      const dados = { tipo: c.tipo, nome: citado(c.nome) };
+      switch (c.tipo) {
+        case "empresa":
+          return { ...dados, com_cnpj: !!c.cnpj };
+        case "produto":
+          return {
+            ...dados,
+            codigo: citado(c.codigo),
+            preco_centavos: c.preco_cents,
+            moeda: a.moeda,
+            controla_estoque: c.estoque !== null,
+            estoque_inicial: c.estoque,
+          };
+        case "proposta":
+          return {
+            ...dados,
+            negocio: citado(c.negocio),
+            pessoa: citado(c.pessoa),
+            validade: c.validade,
+            itens: c.itens.map((i) => ({
+              codigo: citado(i.codigo_produto),
+              quantidade: i.quantidade,
+              preco_unitario_centavos: i.preco_unitario_cents,
+            })),
+            modelo: !!a.modelo,
+          };
+        case "campanha":
+          return {
+            ...dados,
+            canal: c.canal,
+            incluir: c.incluir_etiquetas.map(citado),
+            excluir: c.excluir_etiquetas.map(citado),
+            modo: "rascunho",
+          };
+      }
+    }
+    case "selecao_prospeccao":
+      return {
+        ...base,
+        lista: citado(a.lista),
+        empresa: citado(a.empresa),
+        selecionar: a.selecionar,
+      };
+    case "acao_campanha":
+      return { ...base, nome: citado(a.nome), acao: a.acao, canal: a.canal };
     case "configurar_atendimento": {
       const e = a.efeito;
       return "canal" in e

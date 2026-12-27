@@ -98,3 +98,51 @@ it.each([
   );
   expect(primeira?.licao).toBe(aula);
 });
+
+it.each([
+  ["admin", "Google Ads", "/app/ads/google"],
+  ["admin", "Vendas", "/app/vendas"],
+  ["manager", "Agenda", "/app/agenda"],
+  ["manager", "Contatos", "/app/contacts"],
+  ["manager", "Equipe", "/app/team"],
+] as const)(
+  "prioriza o nome de tela do %s ao buscar %s em outra área",
+  async (papel, titulo, href) => {
+    const { NAV_CATALOG } = await import("@/lib/navigation/catalogo");
+    const [tela] = await consultarManual(
+      titulo,
+      papel,
+      NAV_CATALOG.map((t) => t.href),
+      "/app/ads/meta",
+      aulasDaEmpresa,
+      "Onde encontro " + titulo + "?",
+    );
+    expect(tela?.href).toBe(href);
+  },
+);
+it("reconhece a tela na pergunta mesmo quando a pessoa reforça que só quer orientação", async () => {
+  const [tela] = await consultarManual(
+    "Google Ads",
+    "manager",
+    ["/app/ads/google", "/app/ads/meta"],
+    "/app/ads/meta",
+    aulasDaEmpresa,
+    "Onde encontro Google Ads? Me mostre onde fica essa tela, sem mudar nada.",
+  );
+  expect(tela?.href).toBe("/app/ads/google");
+});
+
+it("não perde opções de mesmo nome nem inclui a opção escondida", async () => {
+  const visiveis = ["/app/proposals", "/app/ai/proposals"];
+  const buscar = (telas: string[]) =>
+    consultarManual(
+      "propostas",
+      "manager",
+      telas,
+      "/app/settings/tenant/proposals",
+      aulasDaEmpresa,
+      "Onde encontro Propostas?",
+    );
+  expect((await buscar(visiveis)).map((t) => t.href).sort()).toEqual([...visiveis].sort());
+  expect(await buscar([])).toEqual([]);
+});

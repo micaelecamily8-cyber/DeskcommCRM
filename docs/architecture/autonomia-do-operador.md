@@ -167,3 +167,14 @@ A conversa opcional é o ponto de entrada. O pedido pode atravessar Metas, Entra
 | Interrupção ou troca de sessão | Revisões salvas exige a pessoa e a empresa originais e confere o acesso atual antes de mostrar o conteúdo. As operações nativas mantêm auditoria e recibos. Uma resposta incerta exige consulta antes de outra execução. | A pessoa retoma o que falta, pode encerrar cada revisão e só vê o pedido conferido depois da releitura dos resultados. |
 
 A gravação das revisões em conjunto não cria uma transação entre os efeitos comerciais. Cada confirmação tem efeito próprio. Criar uma entrada pausada não ativa a captação, cadastrar uma resposta não envia mensagens e preparar uma regra não a ativa. Entrega em canal externo exige conexão e recibo próprios.
+
+## Homologação por perfil e entre áreas
+
+| Pergunta | Fonte e limite | Como conferir |
+| --- | --- | --- |
+| Onde fica uma tela? | O manual prioriza o nome exato dentro dos destinos permitidos pelo servidor. Mantém os homônimos autorizados. Uma aula explica um caminho e não concede acesso. | Procurar pelo nome com a tela disponível e depois oculta. Separar a busca no catálogo da presença do módulo na empresa. |
+| Quanto a IA consumiu? | A consulta de gestão usa a mesma fonte de Provedores em 30 dias. Exige a tela visível e a permissão atual para a pessoa e empresa. Se houver chamadas sem preço, a soma conhecida é parcial ou indisponível. | Comparar a contagem antes da própria consulta e não tratar o equivalente em API como fatura da assinatura. |
+| Os cadastros pedidos estão na revisão? | A segunda leitura diferencia empresa, produto, proposta, campanha, seleção de prospecção e início de campanha. Omitir CNPJ, destinatários, textos privados e identificadores internos. Diferenciar estoque inicial zero de controle desligado. | Pedir cadastros independentes, conferir cada efeito após confirmação e repetir a mesma confirmação. A repetição deve ser recusada. |
+| Qual revisão reabrir? | A lista usa a posição e o tamanho do grupo assinado, além do progresso de cada revisão. Títulos e dados do plano só são carregados após nova validação. | Trocar de empresa, reabrir em nova sessão, confirmar e conferir o registro de destino e um registro de controle. |
+
+Uma ferramenta disponível no MCP não comprova uma execução pelo assistente. Registrar em separado a descrição da tela, a consulta implementada, a operação revisável e a evidência da versão avaliada. Comparar as permissões da conta com o catálogo geral. Um envio só conta como entregue quando existir recibo do canal.

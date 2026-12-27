@@ -140,3 +140,74 @@ it("confere etapas, prazos e vínculos de implantação sem revelar instruções
   });
   expect(r.estado).toBe("coberto");
 });
+
+it("diferencia cada cadastro, estoque zero e início de campanha sem expor dados resolvidos", async () => {
+  const passos = [
+    { tipo: "empresa", nome: "Oficina", cnpj: "valor privado" },
+    { tipo: "produto", nome: "Revisão", codigo: "QA1", preco_cents: 12890, estoque: null },
+    { tipo: "produto", nome: "Peça", codigo: "QA2", preco_cents: 790, estoque: 0 },
+    {
+      tipo: "proposta",
+      nome: "Orçamento",
+      negocio: "Venda",
+      validade: "2027-03-06",
+      itens: [
+        {
+          descricao: "valor privado",
+          codigo_produto: "QA1",
+          quantidade: 2,
+          preco_unitario_cents: 12890,
+        },
+      ],
+    },
+    {
+      tipo: "campanha",
+      nome: "Feira",
+      canal: "email",
+      incluir_etiquetas: ["VIP"],
+      excluir_etiquetas: ["valor privado"],
+      mensagem: "valor privado",
+    },
+  ].map((cadastro) => ({
+    tipo: "catalogo",
+    acao: { tipo: "cadastro_comercial", cadastro, moeda: "BRL", id: "valor privado" },
+  }));
+  const outros = [
+    {
+      tipo: "acao_campanha",
+      acao: "iniciar",
+      nome: "Feira",
+      canal: "email",
+      amostra: ["valor privado"],
+    },
+    { tipo: "selecao_prospeccao", lista: "Evento", empresa: "Oficina", selecionar: false },
+  ];
+  vi.mocked(responderComIaDaEmpresa).mockImplementationOnce(async (p) => {
+    const texto = String(p.messages[0]!.content);
+    expect(texto).not.toContain("valor privado");
+    expect(JSON.parse(texto).revisoes[0]).toMatchObject([
+      { tipo: "empresa", nome: "Oficina", com_cnpj: true },
+      { tipo: "produto", codigo: "QA1", preco_centavos: 12890, controla_estoque: false },
+      { tipo: "produto", codigo: "QA2", controla_estoque: true, estoque_inicial: 0 },
+      { tipo: "proposta", negocio: "Venda", itens: [{ codigo: "QA1", quantidade: 2 }] },
+      { tipo: "campanha", modo: "rascunho", incluir: ["VIP"] },
+      { tipo: "acao_campanha", acao: "iniciar" },
+      { tipo: "selecao_prospeccao", empresa: "Oficina", selecionar: false },
+    ]);
+    return { result: { text: '{"estado":"coberto","pergunta":null}' } } as never;
+  });
+  const plano = {
+    dados: { passos: [...passos, ...outros.map((acao) => ({ tipo: "catalogo", acao }))] },
+  } as unknown as Plano;
+  expect(
+    (
+      await conferirPedido({
+        ...pedido,
+        mensagens: [
+          { role: "user", content: "Oficina Revisão QA1 Peça QA2 Venda Feira VIP Evento" },
+        ],
+        planos: [plano],
+      })
+    ).estado,
+  ).toBe("coberto");
+});

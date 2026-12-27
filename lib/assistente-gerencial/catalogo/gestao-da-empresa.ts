@@ -1,4 +1,5 @@
 import "server-only";
+import { custoDoAssistente } from "../custo";
 import { compararVersoes } from "./versao-do-agente";
 import { buscarFunilAtivo } from "./preparar-plano";
 import {
@@ -24,6 +25,7 @@ import { indicadoresDoOperador } from "./indicadores-do-operador";
 import { consultarEquipe, consultarPrivacidade } from "./equipe-e-privacidade";
 
 export const nomesDaGestao = {
+  consumo_assistente: "Provedores",
   metas: "Desempenho",
   modulos: "Módulos desta empresa",
   conversao: "Desempenho",
@@ -40,6 +42,7 @@ export const nomesDaGestao = {
 } satisfies Record<z.infer<typeof leituraDeGestao>["area"], string>;
 
 const telas = {
+  consumo_assistente: "/app/ai/providers",
   metas: "/app/metrics",
   modulos: "/app/settings/modulos",
   conversao: "/app/metrics",
@@ -69,6 +72,31 @@ export async function consultarGestao(
 ) {
   const tela = telas[p.area];
   if (!visiveis.includes(tela)) throw new Impedimento("Sem permissão para esta operação.");
+  if (p.area === "consumo_assistente") {
+    const auth = await requireRole("manager", { requestId: c.requestId, resource: "ai_providers" });
+    if (!auth.ok || auth.org.orgId !== c.org || auth.user.id !== c.usuario)
+      throw new Impedimento("Sem permissão para esta operação.");
+    // Mesma janela e fonte de Provedores. Uma parcela conhecida não é o total.
+    const custo = await custoDoAssistente(c.org);
+    if (!custo) throw new Impedimento("Não foi possível consultar o custo.");
+    const { chamadas, sem_preco, custo_cents } = custo;
+    return {
+      tela,
+      periodo_dias: 30,
+      chamadas,
+      sem_preco,
+      custo_conhecido_usd: custo_cents === null ? null : custo_cents / 100,
+      estado: !chamadas
+        ? "sem_chamadas"
+        : custo_cents === null || sem_preco === chamadas
+          ? "preco_indisponivel"
+          : sem_preco
+            ? "preco_parcial"
+            : "preco_completo",
+      escopo:
+        "Assistente da empresa, incluindo os editores. Valores equivalentes de API, não a fatura da assinatura.",
+    };
+  }
   if (p.area === "versoes_agente")
     return { tela, ...(await compararVersoes(c, p.agente, p.numero)) };
   if (p.area === "previsao" || p.area === "contagem_de_negocios" || p.area === "risco")

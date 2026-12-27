@@ -9,6 +9,10 @@ import { prepararImplantacao } from "@/lib/assistente-gerencial/preparar-implant
 import { beforeEach, expect, it, vi } from "vitest";
 import { consultarRevisoesDaConversa } from "@/lib/assistente-gerencial/revisoes-da-conversa";
 import { POST } from "./route";
+// Carregue os módulos reais na coleta. A compilação a frio dentro do primeiro
+// caso de permissão podia atravessar o reset dos mocks do caso seguinte.
+import "@/lib/assistente-gerencial/catalogo/ferramentas";
+import "@/lib/assistente-gerencial/catalogo/ferramentas-de-rotina";
 import { investigar } from "@/lib/assistente-gerencial/investigar";
 import type * as Investigacao from "@/lib/assistente-gerencial/investigar";
 import type * as Prazo from "@/lib/assistente-gerencial/prazo-da-tarefa";

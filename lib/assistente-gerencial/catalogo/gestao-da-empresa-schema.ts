@@ -43,6 +43,7 @@ export const passoDeMeta = pedidoDeMeta.extend({
 export type PassoDeMeta = z.infer<typeof passoDeMeta>;
 export const leituraDeGestao = z.discriminatedUnion("area", [
   dadosDaMeta.extend({ area: z.literal("metas") }),
+  z.strictObject({ area: z.literal("consumo_assistente") }),
   z.strictObject({
     area: z.literal("modulos"),
     busca: z.string().trim().min(1).max(100).nullable(),

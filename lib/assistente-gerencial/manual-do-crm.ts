@@ -82,6 +82,22 @@ export async function consultarManual(
     const termosDoTexto = new Set(palavras(texto));
     return termos.filter((t) => termosDoTexto.has(t)).length;
   };
+  // Quando o operador já deu o nome da tela, uma aula de outra área
+  // não deve deslocá-la. Um pedido de ação mais específico continua
+  // sendo classificado pelos títulos e pelos passos das aulas.
+  const normalizar = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  const consulta = pergunta || assunto;
+  const inicio = /^\s*onde\s/i.test(consulta) ? consulta.split("?", 1)[0]! : consulta;
+  const alvo = normalizar(inicio).replace(
+    /^(?:onde (?:encontro|fica|acho|esta)|como (?:abro|acesso|chego em)|abrir|acessar) (?:(?:o|a|os|as) )?(?:(?:tela|menu|pagina) (?:de |da |do )?)?/,
+    "",
+  );
   const catalogo: readonly NavMetadata[] = NAV_CATALOG;
   const resultados = catalogo
     .filter(
@@ -114,9 +130,11 @@ export async function consultarManual(
         .sort((a, b) => b.nota - a.nota);
       const melhor = licoes[0];
       const nota = base + (melhor?.nota ?? 0);
-      if (!nota) return [];
+      const exato = !!alvo && normalizar(d.label) === alvo;
+      if (!nota && !exato) return [];
       return [
         {
+          exato,
           nota: nota + Number(d.href === atual),
           titulo: d.label,
           href: d.href,
@@ -127,12 +145,15 @@ export async function consultarManual(
         },
       ];
     });
-  const ordenados = resultados.sort((a, b) => b.nota - a.nota);
+  const exatos = resultados.filter((r) => r.exato);
+  // Nomes repetidos podem representar telas distintas. Não descarte uma
+  // opção autorizada só porque ela não tem tantas aulas quanto a outra.
+  const ordenados = (exatos.length ? exatos : resultados).sort((a, b) => b.nota - a.nota);
   const minimo = (ordenados[0]?.nota ?? 0) / 2;
   return ordenados
-    .filter((r) => r.nota >= minimo)
+    .filter((r) => r.exato || r.nota >= minimo)
     .slice(0, 3)
-    .map(({ nota: _nota, ...r }) => r);
+    .map(({ nota: _nota, exato: _exato, ...r }) => r);
 }
 
 export function ferramentaDoManual(papel: Role, destinos: readonly string[], atual: string) {

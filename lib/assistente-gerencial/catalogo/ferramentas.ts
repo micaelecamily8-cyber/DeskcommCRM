@@ -184,7 +184,7 @@ export function ferramentasDaConta({
     }),
     consultar_gestao_da_empresa: tool({
       description:
-        "Consulta metas (mes YYYY-MM, destino com escopo empresa ou funil com nome), realizado e saldo sem somar escopos, módulos da empresa (modulos, busca null para listar), conversão por funil e período (de e ate inclusivos ou ambos null), versões de agente e diferenças da publicada (numero null para a mais recente), contagem de negócios, previsão de vendas, totais do Radar, membros e convites da equipe, pedidos de privacidade em aberto, contatos novos por anúncio de primeiro toque no intervalo de datas inclusivas da empresa, setores da equipe, situação da conexão Nuvemshop ou recursos opcionais pelo nome. Retorna o recorte da tela.",
+        "Para uso e gastos do assistente nos últimos 30 dias use consumo_assistente. Informe chamadas sem preço, nunca trate custo ausente como zero ou parcial como total. Consulta metas (mes YYYY-MM, destino com escopo empresa ou funil com nome), realizado e saldo sem somar escopos, módulos da empresa (modulos, busca null para listar), conversão por funil e período (de e ate inclusivos ou ambos null), versões de agente e diferenças da publicada (numero null para a mais recente), contagem de negócios, previsão de vendas, totais do Radar, membros e convites da equipe, pedidos de privacidade em aberto, contatos novos por anúncio de primeiro toque no intervalo de datas inclusivas da empresa, setores da equipe, situação da conexão Nuvemshop ou recursos opcionais pelo nome. Retorna o recorte da tela.",
       inputSchema: z.strictObject({ pedido: leituraDeGestao }),
       execute: async ({ pedido }) => {
         try {

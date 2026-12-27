@@ -155,6 +155,8 @@ export function listarProgresso(c: ContextoPlano) {
   return query<{
     id: string;
     salvos: number;
+    parte?: number | null;
+    partes?: number | null;
     total: number;
     inicio: string;
     incerto: boolean;
@@ -163,9 +165,11 @@ export function listarProgresso(c: ContextoPlano) {
   }>(
     `select plan_id as id,jsonb_array_length(plan->'dados'->'conferidos') as salvos,
       jsonb_array_length(plan->'dados'->'passos') as total,
+      array_position(array(select jsonb_array_elements_text(plan->'dados'->'revisoes_do_pedido')),plan_id::text) as parte,
+      jsonb_array_length(plan->'dados'->'revisoes_do_pedido') as partes,
       expires_at-interval '7 days' as inicio, state='checking' as incerto, state='done' as concluido, state='cancelled' as encerrado
       from public.assistant_plan_progress where organization_id=$1 and user_id=$2 and expires_at>now() and plan ? 'dados'
-      order by (state in ('done','cancelled')),expires_at desc,plan_id`,
+      order by (state in ('done','cancelled')),expires_at desc,parte,plan_id`,
     [c.org, c.usuario],
   );
 }
