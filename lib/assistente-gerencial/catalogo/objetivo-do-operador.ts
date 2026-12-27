@@ -97,6 +97,8 @@ function alvoDoAjuste(p: Plano["dados"]["passos"][number]) {
       return "conversa/" + p.id;
     case "sugerir_campo":
       return p.tipo + "/" + p.negocio + "/" + p.campo;
+    case "meta_mensal":
+      return [p.tipo, p.mes, p.indicador, p.funil].join("/");
     case "diagnostico_comercial":
     case "editar_tarefa":
     case "etapa_do_funil":
@@ -116,6 +118,7 @@ export function incluirAjustesRevisados(base: Plano[], ajustes: Plano[], objetiv
   const atalhos = new Set<string>();
   const alvos = new Set(base.flatMap((g) => g.dados.passos.map(alvoDoAjuste)).filter(Boolean));
   const independente = (p: Plano["dados"]["passos"][number]) =>
+    p.tipo === "meta_mensal" ||
     p.tipo === "configurar_atendimento" ||
     p.tipo === "operacao_revisada" ||
     p.tipo === "etapa_do_funil" ||

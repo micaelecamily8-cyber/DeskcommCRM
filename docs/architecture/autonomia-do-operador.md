@@ -142,3 +142,15 @@ A conversa do assistente opcional oferece as operações de `lib/assistente-gere
 A segunda leitura distingue o campo padrão, a edição e o teste de rascunho. Para regras de tarefa ela recebe os filtros de entrada ou etapa e a etiqueta quando citados pelo usuário. Omite o conteúdo privado do rascunho. O parecer não concede permissão de escrita.
 
 **Manutenção.** O teste `contratos-do-operador.test.ts` cruza telas, métodos de rota e papel mínimo das referências MCP. O teste da conversa confere a presença dos preparadores e sua ausência no modo de orientação. A associação com uma ferramenta indica o efeito relacionado. A cobertura de parâmetros, o uso pelo modelo e o resultado persistido exigem provas próprias. A confirmação continua individual. Uma falha posterior preserva os passos concluídos e a revisão salva.
+
+## Etapa 24 — Gestão e análise na conversa
+
+Destino no assistente opcional. O formulário de metas continua independente. Sua ação aceita uma pré-condição opcional para impedir a substituição de uma meta diferente daquela mostrada ao operador.
+
+| Pergunta ou pedido | Dados e permissão | O que a pessoa vê e o que muda |
+| --- | --- | --- |
+| Quanto falta para a meta do mês? | A ferramenta consultar_gestao_da_empresa usa a janela civil da organização e lerMetasDoMes do Desempenho. Exige acesso a indicadores. O recorte por funil exige também a tela do funil. | A resposta traz mês, indicador, realizado e saldo. Quantidade e valor permanecem separados. Não soma metas de pessoas com a da empresa. Sem meta ou com valores incompletos evita calcular um saldo fictício. |
+| Defina ou corrija a meta deste funil | revisar_meta_mensal seleciona empresa ou funil ativo pelo nome, um mês e um indicador. Gestor com as telas da meta e do Desempenho. Valor na moeda da empresa em centavos no armazenamento. | ResumoDoCatalogo mostra a transição antes da confirmação. A ação definirMetaMensal resolve sessão, organização, papel, suporte e MFA. Ela mantém a auditoria crm_meta.created ou crm_meta.updated e atualiza as telas de metas e indicadores. A confirmação relê o resultado. |
+| Por que não vejo este módulo? | Consulta administrativa de Módulos desta empresa. Usa as mesmas capacidades de tabela e a condição da Hotelaria da tela. | A resposta distingue ligado, desligado na empresa e indisponível ou sem leitura. O diagnóstico não altera a disponibilidade de uma empresa. |
+
+A identificação combina mês, indicador e escopo. A revisão assinada exige a mesma empresa, pessoa, alvo e versão anterior. Se outra aba criar a meta antes da confirmação, o índice único e a pré-condição impedem corrigir a nova linha sem revisão. Ao detectar conflito, o operador deve conferir o valor atual antes de propor nova alteração. A conversa cobre metas da empresa e por funil. Metas individuais continuam no formulário nativo. A leitura de módulos não substitui o painel da instalação.

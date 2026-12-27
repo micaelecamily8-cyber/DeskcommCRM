@@ -29,7 +29,8 @@ import { proporConsulta } from "./reserva-clinica";
 import { proporOperacoes } from "./operacao-revisada";
 import { pedidosDeOperacao } from "./operacao-revisada-schema";
 import { consultarGestao, nomesDaGestao } from "./gestao-da-empresa";
-import { leituraDeGestao, pedidoDeSetor } from "./gestao-da-empresa-schema";
+import { proporMeta } from "./meta-mensal";
+import { leituraDeGestao, pedidoDeMeta, pedidoDeSetor } from "./gestao-da-empresa-schema";
 import { proporResponsavel } from "./responsavel-da-agenda";
 import { consultarConfiguracao } from "./configuracao-de-ia";
 import { alvoDoNegocio, pedidoResponsavelDoNegocio } from "./responsavel-do-negocio-schema";
@@ -183,7 +184,7 @@ export function ferramentasDaConta({
     }),
     consultar_gestao_da_empresa: tool({
       description:
-        "Consulta conversão por funil e período (de e ate inclusivos ou ambos null), versões de agente e diferenças da publicada (numero null para a mais recente), contagem de negócios, previsão de vendas, totais do Radar, membros e convites da equipe, pedidos de privacidade em aberto, contatos novos por anúncio de primeiro toque no intervalo de datas inclusivas da empresa, setores da equipe, situação da conexão Nuvemshop ou recursos opcionais pelo nome. Retorna o recorte da tela.",
+        "Consulta metas (mes YYYY-MM, destino com escopo empresa ou funil com nome), realizado e saldo sem somar escopos, módulos da empresa (modulos, busca null para listar), conversão por funil e período (de e ate inclusivos ou ambos null), versões de agente e diferenças da publicada (numero null para a mais recente), contagem de negócios, previsão de vendas, totais do Radar, membros e convites da equipe, pedidos de privacidade em aberto, contatos novos por anúncio de primeiro toque no intervalo de datas inclusivas da empresa, setores da equipe, situação da conexão Nuvemshop ou recursos opcionais pelo nome. Retorna o recorte da tela.",
       inputSchema: z.strictObject({ pedido: leituraDeGestao }),
       execute: async ({ pedido }) => {
         try {
@@ -756,6 +757,23 @@ export function ferramentasDaConta({
                   "revisao_indisponivel",
                   e instanceof Impedimento ? e.message : indisponivel,
                 );
+              }
+            },
+          }),
+          revisar_meta_mensal: tool({
+            description:
+              "Só com pedido explícito de gravar ou corrigir uma meta mensal. Mês YYYY-MM. Destino empresa ou funil pelo nome exato. Nunca converta meta individual em coletiva. vendas_ganhas usa quantidade inteira e moeda null. valor_vendido usa alvo em centavos e moeda ISO da empresa. Pergunte se faltar mês, indicador ou escopo. Uma chamada por meta. Não grava.",
+            inputSchema: pedidoDeMeta,
+            execute: async (pedido) => {
+              const ordem = ++pedidosDePlano;
+              try {
+                const plano = await proporMeta(await contextoDoRascunho(), pedido);
+                ajustesAvulsos.set(ordem, plano);
+                fontes.add("gestao_da_empresa");
+                return { estado: "aguardando_confirmacao" };
+              } catch (e) {
+                if (!(e instanceof Impedimento)) throw e;
+                return registrarImpedimento("revisao_indisponivel", e.message, "gestao_da_empresa");
               }
             },
           }),

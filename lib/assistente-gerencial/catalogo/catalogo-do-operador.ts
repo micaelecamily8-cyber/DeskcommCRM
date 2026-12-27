@@ -47,6 +47,7 @@ export async function catalogoDoOperador(c: Pick<ContextoPlano, "usuario" | "org
           visiveis.has("/app/contacts")) &&
         (o.id !== "tarefa_de_entrada" ||
           (visiveis.has("/app/kanban") && visiveis.has("/app/tasks"))) &&
+        (o.id !== "meta_mensal" || visiveis.has("/app/metrics")) &&
         (o.id !== "editar_setor" || modulos.includes("setores")) &&
         (!["criar_entrada", "redirecionar_entrada"].includes(o.id) ||
           visiveis.has("/app/kanban")) &&
@@ -62,6 +63,9 @@ export async function catalogoDoOperador(c: Pick<ContextoPlano, "usuario" | "org
       preparar_com: preparacao[o.id],
       tela: o.tela,
       mcp: o.mcp,
+      ...(o.id === "meta_mensal" && {
+        destinos: [...visiveis].filter((tela) => tela === "/app/kanban"),
+      }),
       ...(o.id === "rascunho_inbox" && {
         destinos: [...visiveis].filter((tela) => tela === "/app/templates"),
       }),
@@ -83,6 +87,8 @@ export async function conferirCatalogoDoPlano(c: ContextoPlano, dados: DadosDoPl
   if (
     !dados.passos.every((p) => {
       const id = operacaoDoPasso(p);
+      if (p.tipo === "meta_mensal" && p.funil)
+        return disponiveis.find((o) => o.id === id)?.destinos?.includes("/app/kanban");
       if (
         (p.tipo === "vinculo_da_regra" ||
           p.tipo === "regra" ||
@@ -137,7 +143,7 @@ export function operacaoDoPasso(p: Passo): Operacao | undefined {
   if (p.tipo === "alteracao_amigo") return p.acao;
   if (p.tipo === "reserva_clinica")
     return p.vaga.selecao.provedor === "amigo" ? "reservar_amigo" : "reservar_feegow";
-  if (p.tipo === "ficha" || p.tipo === "editar_setor") return p.tipo;
+  if (p.tipo === "meta_mensal" || p.tipo === "ficha" || p.tipo === "editar_setor") return p.tipo;
   if (p.tipo === "configuracao_ia") return p.pedido.tipo;
   if (p.tipo === "responsavel_do_tipo") return p.tipo;
   if (p.tipo === "desfecho") return p.efeito.acao;

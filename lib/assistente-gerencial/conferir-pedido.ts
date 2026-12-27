@@ -141,6 +141,16 @@ function descrever(p: Passo, texto: string) {
         }),
       };
     }
+    case "meta_mensal":
+      return {
+        ...base,
+        mes: a.mes,
+        escopo: a.destino.escopo,
+        funil: a.destino.escopo === "funil" ? citado(a.destino.nome) : undefined,
+        indicador: a.indicador,
+        alvo: a.moeda ? a.alvo / 100 : a.alvo,
+        moeda: a.moeda,
+      };
     case "agente":
       return {
         ...base,

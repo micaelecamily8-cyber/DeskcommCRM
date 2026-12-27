@@ -19,10 +19,13 @@ import { setoresDaEmpresa } from "./setor-da-equipe";
 import type { leituraDeGestao } from "./gestao-da-empresa-schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+import { consultarMetas } from "./meta-mensal";
 import { indicadoresDoOperador } from "./indicadores-do-operador";
 import { consultarEquipe, consultarPrivacidade } from "./equipe-e-privacidade";
 
 export const nomesDaGestao = {
+  metas: "Desempenho",
+  modulos: "Módulos desta empresa",
   conversao: "Desempenho",
   versoes_agente: "Agentes",
   contagem_de_negocios: "Abrir funil",
@@ -37,6 +40,8 @@ export const nomesDaGestao = {
 } satisfies Record<z.infer<typeof leituraDeGestao>["area"], string>;
 
 const telas = {
+  metas: "/app/metrics",
+  modulos: "/app/settings/modulos",
   conversao: "/app/metrics",
   versoes_agente: "/app/ai/agents",
   contagem_de_negocios: "/app/kanban",
@@ -100,6 +105,52 @@ export async function consultarGestao(
       parcial: rows.length > 20,
     };
   }
+  if (p.area === "modulos") {
+    const auth = await requireRole("admin", { requestId: c.requestId });
+    if (!auth.ok || auth.org.orgId !== c.org || auth.user.id !== c.usuario)
+      throw new Impedimento("Sem permissão para esta operação.");
+    const { modulosLigados } = await import("@/lib/instalacao/modulos");
+    const {
+      CAPACIDADES_DE_MODULO_DE_TABELA,
+      MODULO_DA_CAPACIDADE_DA_EMPRESA,
+      empresaDesligouModulo,
+    } = await import("@/lib/organizacao/capacidades");
+    const { hotelariaAtivaNaEmpresa } = await import("@/lib/schemas/settings");
+    const db = createAdminClient();
+    const [instalados, empresa] = await Promise.all([
+      modulosLigados(db, c.org),
+      db.from("organizations").select("settings").eq("id", c.org).single().throwOnError(),
+    ]);
+    const opcoes = CAPACIDADES_DE_MODULO_DE_TABELA.map((capacidade) => ({
+      nome: { honorarios: "Honorários", servicos: "Serviços", comandas: "Comandas" }[capacidade],
+      disponivel: instalados.includes(MODULO_DA_CAPACIDADE_DA_EMPRESA[capacidade].modulo),
+      ativa: !empresaDesligouModulo(empresa.data.settings, capacidade),
+    }));
+    opcoes.push({
+      nome: "Hotelaria",
+      disponivel: instalados.includes("hotelaria"),
+      ativa: hotelariaAtivaNaEmpresa(empresa.data.settings),
+    });
+    const normal = (s: string) =>
+      s
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    const modulos = opcoes.filter((m) => !p.busca || normal(m.nome).includes(normal(p.busca)));
+    return {
+      tela,
+      modulos: modulos.map((m) => ({
+        nome: m.nome,
+        estado: !m.disponivel
+          ? "indisponivel_ou_nao_lido"
+          : m.ativa
+            ? "ligado"
+            : "desligado_na_empresa",
+      })),
+      alcance:
+        "Somente os módulos desta tela. Ausência ou falha de leitura não comprova desinstalação.",
+    };
+  }
   if (p.area === "recursos_opcionais") {
     await acesso(c, "recursos_opcionais");
     const { MODULOS_DA_EMPRESA, RECURSOS_OPCIONAIS, estadoDoRecurso } =
@@ -123,9 +174,11 @@ export async function consultarGestao(
         funcao: r.oQueFaz,
         nivel: r.nivel,
         estado:
-          r.modulo && !fontes.modulos?.includes(r.modulo)
-            ? "indisponivel"
-            : estadoDoRecurso(r, fontes),
+          r.modulo && fontes.modulos === null
+            ? "nao_lido"
+            : r.modulo && !fontes.modulos?.includes(r.modulo)
+              ? "indisponivel"
+              : estadoDoRecurso(r, fontes),
         quem_decide: r.quemDecide,
       })),
       parcial: recursos.length > 20,
@@ -139,6 +192,7 @@ export async function consultarGestao(
     .single()
     .throwOnError();
   const fuso = fusoUtilizavel(data.timezone);
+  if (p.area === "metas") return { tela, ...(await consultarMetas(c, p, fuso, visiveis)) };
   if (p.area === "conversao") {
     if (!visiveis.includes("/app/kanban"))
       throw new Impedimento("Sem permissão para esta operação.");

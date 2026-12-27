@@ -605,6 +605,24 @@ export function ResumoDoCatalogo({
       </div>
     );
   }
+  if (p.tipo === "meta_mensal") {
+    const formatar = (n: number) =>
+      p.moeda
+        ? new Intl.NumberFormat(tag, { style: "currency", currency: p.moeda }).format(n / 100)
+        : n.toLocaleString(tag);
+    return (
+      <div>
+        <strong>
+          {t("Meta de vendas")} · {p.mes}
+        </strong>
+        <p>{p.destino.escopo === "funil" ? t("Funil") + " · " + p.destino.nome : t("Empresa")}</p>
+        <p>{p.moeda ? t("Valor vendido") : t("Vendas ganhas")}</p>
+        <p>
+          {p.anterior ? formatar(p.anterior.alvo) : t("Sem meta")} → {formatar(p.alvo)}
+        </p>
+      </div>
+    );
+  }
   if (p.tipo === "editar_setor") {
     const anterior = p.alteracao.campo === "nome" ? p.nome : p.descricao;
     return (
@@ -1026,6 +1044,7 @@ export function ResumoDoCatalogo({
 }
 
 export function destinoDoCatalogo(p: Passo, id: string) {
+  if (p.tipo === "meta_mensal") return "/app/settings/metas";
   if (p.tipo === "configurar_atendimento")
     return "canal" in p.efeito ? "/app/connections" : "/app/templates";
   if (p.tipo === "operacao_revisada")

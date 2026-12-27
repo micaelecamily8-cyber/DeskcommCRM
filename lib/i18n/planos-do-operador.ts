@@ -1,4 +1,5 @@
 export const TEXTOS_PLANOS_DO_OPERADOR = {
+  "Sem meta": { en: "No goal", es: "Sin meta" },
   "Ocultar da barra da Inbox": {
     en: "Hide from the Inbox bar",
     es: "Ocultar de la barra de la bandeja",

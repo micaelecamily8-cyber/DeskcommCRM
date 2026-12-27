@@ -2,6 +2,14 @@ import { operacoes as porContato } from "../operacoes-revisaveis";
 export const operacoes = [
   ...porContato,
   {
+    id: "meta_mensal",
+    nome: "Definir ou corrigir meta mensal da empresa ou de um funil por quantidade ou valor",
+    mcp: null,
+    papel: "manager",
+    tela: "/app/settings/metas",
+    rota: null,
+  },
+  {
     id: "tarefa_de_entrada",
     nome: "Preparar regra pausada de tarefa para negócios novos de uma entrada específica",
     mcp: null,
@@ -628,6 +636,7 @@ export type Operacao = (typeof operacoes)[number]["id"];
 
 // A IA recebe o nome da ferramenta de preparação junto de cada operação visível.
 export const preparacao = {
+  meta_mensal: "revisar_meta_mensal",
   tarefa_de_entrada: "propor_rotina",
   estado_regra: "propor_plano",
   editar_instrucao_agente: "preparar_agente",

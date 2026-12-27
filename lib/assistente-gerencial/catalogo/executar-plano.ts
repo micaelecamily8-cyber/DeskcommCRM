@@ -1,3 +1,4 @@
+import { conferirMeta, gravarMeta, revisarMeta } from "./meta-mensal";
 import { conferirPublicacao, publicarRevisado } from "./publicacao-do-fluxo";
 import { aplicarVinculo, conferirVinculo } from "./conferencia-da-rotina";
 import { conferirEtiqueta, editarEtiqueta } from "./etiqueta-da-regra";
@@ -181,6 +182,7 @@ async function verificar(
     exigir(id === p.operacao);
     return conferirConsulta(c, p);
   }
+  if (p.tipo === "meta_mensal") return conferirMeta(c, p, id);
   if (p.tipo === "editar_setor") {
     exigir(id === p.id);
     return conferirSetorDaEquipe(c, p);
@@ -403,6 +405,10 @@ async function executar(
   if (p.tipo === "reserva_clinica") {
     if (confirmado) await gravarConsulta(c, p, () => antesDoEfeito(c, d));
     return p.operacao;
+  }
+  if (p.tipo === "meta_mensal") {
+    if (confirmado) await gravarMeta(c, p, () => antesDoEfeito(c, d));
+    return (await conferirMeta(c, p)).id;
   }
   if (p.tipo === "editar_setor") {
     if (confirmado) await gravarSetorDaEquipe(c, p, () => antesDoEfeito(c, d));
@@ -704,6 +710,8 @@ export async function revisarPendentes(
       if (!(incerto && i === 0)) await revisarAmigo(c, p);
     } else if (p.tipo === "reserva_clinica") {
       if (!(incerto && i === 0)) await revisarConsulta(c, p);
+    } else if (p.tipo === "meta_mensal") {
+      if (!(incerto && i === 0)) await revisarMeta(c, p);
     } else if (p.tipo === "editar_setor") {
       if (!(incerto && i === 0)) await revisarSetorDaEquipe(c, p);
     } else if (p.tipo === "responsavel_do_tipo") {
