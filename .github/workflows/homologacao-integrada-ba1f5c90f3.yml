@@ -180,3 +180,7 @@ jobs:
           NODE
           node "$LAB/teste.cjs" fresh
           node "$LAB/teste.cjs" update
+      - name: Identificar o pacote verificado no resumo
+        if: always()
+        run: |
+          printf '### %s\n\nPacote `%s` · árvore `%s`\n' "$TAREFA" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" >> "$GITHUB_STEP_SUMMARY"
