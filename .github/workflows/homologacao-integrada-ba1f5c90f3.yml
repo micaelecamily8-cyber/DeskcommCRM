@@ -4,6 +4,10 @@ on:
   push:
     branches: ["ci/homologacao-integrada-ba1f5c90f3"]
 
+concurrency:
+  group: homologacao-integrada-ba1f5c90f3
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
