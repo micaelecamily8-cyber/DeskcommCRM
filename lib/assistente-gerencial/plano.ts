@@ -190,6 +190,7 @@ export const planoAssinado = z.strictObject({
 });
 export const confirmacaoDePasso = z.strictObject({
   plano: planoAssinado,
+  outras: z.array(planoAssinado).min(1).max(7).optional(),
   acao: z.enum(["confirmar", "conferir", "encerrar"]),
 });
 export type Passo = z.infer<typeof passo>;

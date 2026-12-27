@@ -59,7 +59,9 @@ export async function POST(req: Request) {
   }
   const entrada = confirmacaoDePasso.safeParse(dados);
   if (!entrada.success) return fail("validation_failed", "Dados inválidos.", 422, { requestId });
-  const { plano, acao } = entrada.data;
+  const { plano, acao, outras } = entrada.data;
+  if (outras && (acao !== "confirmar" || !plano.dados.catalogo))
+    return fail("validation_failed", "Dados inválidos.", 422, { requestId });
   try {
     if (!planoValido(plano, org, usuario))
       return fail(
@@ -95,7 +97,7 @@ export async function POST(req: Request) {
       return ok({ encerrado: true }, { requestId });
     }
     const resultado = persistir
-      ? await avancarPersistido(c, plano, acao === "confirmar", req.url)
+      ? await avancarPersistido(c, plano, acao === "confirmar", req.url, outras)
       : await avancar(c, plano.dados, acao === "confirmar", req.url);
     const saldo =
       resultado.dados.conferidos.length === resultado.dados.passos.length

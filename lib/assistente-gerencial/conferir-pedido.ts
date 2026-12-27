@@ -32,10 +32,26 @@ function descrever(p: Passo, texto: string) {
       etapa: citado(p.destino?.etapa?.nome),
       materiais: p.materiais.length,
       fluxo: !!p.fluxo_id,
+      ...(r.recurso === "fluxo" &&
+        r.etapas && {
+          etapas: r.etapas.map((e) => ({
+            acao: e.acao,
+            espera_minutos: e.espera_minutos,
+            ...(e.acao === "lembrete"
+              ? { titulo: citado(e.texto), vence_em_dias: e.vence_em_dias }
+              : { texto: citado(e.texto) }),
+          })),
+        }),
+      ...(r.recurso === "agente" && {
+        acompanhamento: citado(r.fluxo),
+        ferramentas: r.ferramentas?.length ?? 0,
+      }),
       ...(r.recurso === "funil" ? { etapas: r.etapas_abertas?.map(citado) } : {}),
       ...(r.recurso === "automacao"
         ? {
             evento: r.evento,
+            etiqueta: citado(r.etiqueta),
+            ...(r.efeito.acao === "iniciar" && { acompanhamento: citado(r.efeito.fluxo) }),
             efeito: r.efeito.acao,
             ...(r.efeito.acao === "tarefa" && {
               dias: r.efeito.vence_em_dias,

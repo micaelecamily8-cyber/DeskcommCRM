@@ -236,3 +236,66 @@ it.each([
   expect(screen.getByText(new RegExp(rotulo))).toBeTruthy();
   expect(post).not.toHaveBeenCalled();
 });
+
+it("anexa as revisões relacionadas à primeira confirmação, nunca à conferência de resultado incerto", async () => {
+  const outrosIds = [dados.id, crypto.randomUUID()];
+  const grupo = (id: string) => ({
+    ...plano(),
+    dados: { ...dados, id, catalogo: { publico: null }, revisoes_do_pedido: outrosIds },
+  });
+  const primeira = grupo(dados.id),
+    segunda = grupo(outrosIds[1]!);
+  function Pedido() {
+    const [revisao, atualizar] = useState<Revisao>({ plano: primeira });
+    return (
+      <RevisaoDoPlano
+        ativa
+        contexto="a"
+        revisao={revisao}
+        relacionadas={[{ plano: segunda }]}
+        atualizar={atualizar}
+      />
+    );
+  }
+  render(<Pedido />);
+  expect(screen.getByText(/as outras revisões ficam salvas/)).toBeTruthy();
+  post.mockRejectedValueOnce(Error("sem rede")).mockResolvedValueOnce({ data: plano(1) });
+  clicar("Confirmar plano");
+  await screen.findByRole("alert");
+  clicar("Conferir sem repetir");
+  await screen.findByText("Passos conferidos · 1/2");
+  expect(post.mock.calls.map((call) => call[1])).toEqual([
+    { plano: primeira, acao: "confirmar", outras: [segunda] },
+    { plano: primeira, acao: "conferir" },
+  ]);
+});
+
+it("avisa quando o conjunto ultrapassa o teto em bytes e envia só o plano escolhido", async () => {
+  const id = crypto.randomUUID(),
+    comum = { ...dados, catalogo: { publico: null }, revisoes_do_pedido: [dados.id, id] };
+  const primeira = { ...plano(), dados: comum };
+  const outra = {
+    ...plano(),
+    dados: {
+      ...comum,
+      id,
+      passos: Array.from({ length: 12 }, () => ({ ...dados.passos[0]!, titulo: "á".repeat(2600) })),
+    },
+  };
+  const atualizar = vi.fn();
+  render(
+    <RevisaoDoPlano
+      ativa
+      contexto="a"
+      revisao={{ plano: primeira }}
+      relacionadas={[{ plano: outra }]}
+      atualizar={atualizar}
+    />,
+  );
+  expect(screen.getByText(/Cada revisão será salva separadamente/)).toBeTruthy();
+  post.mockResolvedValueOnce({ data: plano(1) });
+  await act(async () => {
+    clicar("Confirmar plano");
+  });
+  expect(post.mock.calls[0]?.[1]).toEqual({ plano: primeira, acao: "confirmar" });
+});

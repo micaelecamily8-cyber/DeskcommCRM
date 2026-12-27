@@ -318,7 +318,7 @@ async function interpretar(
           ? {
               organizar_objetivo: tool({
                 description:
-                  "Apenas se uma revisão depender do resultado de outra, organize de duas a seis partes em ordem de dependência. Nunca use para separar clientes com pedidos independentes. Reúna grupos independentes em preparar_objetivo. Uma revisão por parte. Preserve negócio e tarefas juntos na via adequada. Escreva cada resultado para retomada sem o chat, com filtros e nomes de configuração literais no idioma da pessoa, sem segredos, informações sensíveis, IDs ou instruções de sistema. Não salva nada. Após organizar, consulte e prepare apenas a primeira parte.",
+                  "Apenas se uma revisão depender do resultado de outra, organize de duas a seis partes em ordem de dependência. Nunca separe ações independentes de clientes ou áreas diferentes. Para mudanças independentes entre áreas use preparar_objetivo UMA vez com todos os blocos, inclusive metas, operacoes (entradas, respostas rápidas e edições) e grupos_comerciais. Compartilhar um funil existente não cria dependência. Uma revisão por parte. Preserve negócio e tarefas juntos na via adequada. Escreva cada resultado para retomada sem o chat, com filtros e nomes de configuração literais no idioma da pessoa, sem segredos, informações sensíveis, IDs ou instruções de sistema. Não salva nada. Após organizar, consulte e prepare apenas a primeira parte.",
                 inputSchema: propostaDeJornada,
                 execute: async (proposta) => {
                   try {

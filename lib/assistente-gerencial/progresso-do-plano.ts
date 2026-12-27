@@ -108,6 +108,35 @@ export async function continuarJornada(c: ContextoPlano, anterior: string) {
   return proxima;
 }
 
+// Apenas a revisão escolhida pode sair de ready. Uma confirmação concorrente
+// nunca sobrescreve uma revisão retomada, encerrada ou já concluída.
+async function salvarConjunto(c: ContextoPlano, p: Plano, outras: Plano[]) {
+  const ids = p.dados.revisoes_do_pedido;
+  const conjunto = [p, ...outras];
+  if (
+    !ids ||
+    ids.length !== conjunto.length ||
+    new Set(conjunto.map((q) => q.dados.id)).size !== ids.length ||
+    conjunto.some(
+      (q) =>
+        !ids.includes(q.dados.id) ||
+        !q.dados.catalogo ||
+        q.dados.jornada ||
+        q.dados.conferidos.length ||
+        JSON.stringify(q.dados.revisoes_do_pedido) !== JSON.stringify(ids) ||
+        !planoValido(q, c.org, c.usuario),
+    )
+  )
+    throw new Impedimento(indisponivel);
+  for (const outra of outras) await revisarPendentes(c, outra.dados, false);
+  await query(
+    `insert into public.assistant_plan_progress(organization_id,user_id,plan_id,plan,state)
+      select $1,$2,(item->'dados'->>'id')::uuid,item,'ready'
+      from jsonb_array_elements($3::jsonb) item order by 3 on conflict do nothing`,
+    [c.org, c.usuario, JSON.stringify(conjunto)],
+  );
+}
+
 async function iniciar(c: ContextoPlano, p: Plano) {
   if (
     !planoValido(p, c.org, c.usuario) ||
@@ -228,6 +257,7 @@ export async function avancarPersistido(
   p: Plano,
   confirmar: boolean,
   origem: string,
+  outras?: Plano[],
 ) {
   if (
     !planoValido(p, c.org, c.usuario) ||
@@ -236,13 +266,15 @@ export async function avancarPersistido(
     throw new Impedimento(indisponivel);
   // Uma primeira confirmação recusada não pode deixar uma revisão fantasma na lista.
   const primeira = confirmar && p.dados.conferidos.length === 0;
+  if (outras && !primeira) throw new Impedimento(indisponivel);
   if (primeira) {
     if (p.dados.jornada?.anterior) {
       const { jornada } = await continuarJornada(c, p.dados.jornada.anterior);
       if (!correspondeAoRecibo(jornada, p.dados.jornada)) throw new Impedimento(indisponivel);
     }
     await revisarPendentes(c, p.dados, false);
-    await iniciar(c, p);
+    if (outras) await salvarConjunto(c, p, outras);
+    else await iniciar(c, p);
   }
   const id = p.dados.id,
     r = await ler(c, id);

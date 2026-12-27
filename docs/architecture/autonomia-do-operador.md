@@ -154,3 +154,16 @@ Destino no assistente opcional. O formulário de metas continua independente. Su
 | Por que não vejo este módulo? | Consulta administrativa de Módulos desta empresa. Usa as mesmas capacidades de tabela e a condição da Hotelaria da tela. | A resposta distingue ligado, desligado na empresa e indisponível ou sem leitura. O diagnóstico não altera a disponibilidade de uma empresa. |
 
 A identificação combina mês, indicador e escopo. A revisão assinada exige a mesma empresa, pessoa, alvo e versão anterior. Se outra aba criar a meta antes da confirmação, o índice único e a pré-condição impedem corrigir a nova linha sem revisão. Ao detectar conflito, o operador deve conferir o valor atual antes de propor nova alteração. A conversa cobre metas da empresa e por funil. Metas individuais continuam no formulário nativo. A leitura de módulos não substitui o painel da instalação.
+
+## Retomada de revisões independentes
+
+A conversa opcional é o ponto de entrada. O pedido pode atravessar Metas, Entradas de contatos, Respostas rápidas, Funis e Tarefas. O operador escolhe se quer apenas entender ou revisar alterações. Uma orientação termina sem plano executável.
+
+| Situação | Decisão do servidor | Retorno para o operador |
+| --- | --- | --- |
+| Ações independentes sobre recursos existentes | preparar_objetivo aceita metas e operações junto aos blocos comerciais. Reutiliza os validadores e as consultas das ferramentas individuais. Uma tarefa do cartão usa o passo do negócio do mesmo grupo. | A conversa mostra as revisões separadamente. O pedido continua pendente se restar uma revisão sem recibo. |
+| A próxima parte depende de um recurso ainda inexistente | A jornada exige a releitura da parte anterior. A mesma referência a um funil existente, por si só, não cria dependência. | A pessoa pode continuar depois de conferir a parte anterior. |
+| Primeira confirmação de um conjunto do catálogo | O servidor verifica assinatura, vigência, empresa, pessoa, lista completa de IDs e acesso de cada revisão. Um único INSERT ordenado em assistant_plan_progress guarda as revisões como pendentes e preserva registros anteriores. Só o passo selecionado pode ser reservado e executado. | A tela informa que as outras revisões ficam salvas por sete dias. Em pedidos acima do limite de 60.000 bytes, cada revisão é salva ao iniciar. |
+| Interrupção ou troca de sessão | Revisões salvas exige a pessoa e a empresa originais e confere o acesso atual antes de mostrar o conteúdo. As operações nativas mantêm auditoria e recibos. Uma resposta incerta exige consulta antes de outra execução. | A pessoa retoma o que falta, pode encerrar cada revisão e só vê o pedido conferido depois da releitura dos resultados. |
+
+A gravação das revisões em conjunto não cria uma transação entre os efeitos comerciais. Cada confirmação tem efeito próprio. Criar uma entrada pausada não ativa a captação, cadastrar uma resposta não envia mensagens e preparar uma regra não a ativa. Entrega em canal externo exige conexão e recibo próprios.

@@ -498,6 +498,15 @@ export function AssistenteFlutuante({
                           <RevisaoDoPlano
                             key={m.revisao.plano.dados.id}
                             revisao={m.revisao}
+                            relacionadas={historico.flatMap((item) =>
+                              item.revisao &&
+                              item !== m &&
+                              m.revisao?.plano.dados.revisoes_do_pedido?.includes(
+                                item.revisao.plano.dados.id,
+                              )
+                                ? [item.revisao]
+                                : [],
+                            )}
                             ativa={
                               !ocupado && m.caminho === pathname && m.conversa === conversaAtual
                             }

@@ -201,11 +201,13 @@ function Resumo({ p, fuso, conferido }: { p: Passo; conferido: boolean; fuso: st
 
 export function RevisaoDoPlano({
   revisao,
+  relacionadas = [],
   ativa,
   contexto,
   atualizar,
 }: {
   revisao: Revisao;
+  relacionadas?: Revisao[];
   ativa: boolean;
   contexto: string;
   atualizar: (r: Revisao) => void;
@@ -234,9 +236,37 @@ export function RevisaoDoPlano({
     proximo?.tipo === "catalogo" &&
     proximo.acao.tipo === "apoio_inbox" &&
     proximo.acao.efeito.acao === "arquivo_inbox";
+  const ids = plano.dados.revisoes_do_pedido;
+  const conjunto =
+    ids &&
+    !encerrado &&
+    !incerto &&
+    !conferidos.length &&
+    plano.dados.catalogo &&
+    !jornada &&
+    relacionadas.length + 1 === ids.length &&
+    relacionadas.every(
+      (r) =>
+        !r.encerrado &&
+        !r.incerto &&
+        !r.plano.dados.conferidos.length &&
+        r.plano.dados.catalogo &&
+        !r.plano.dados.jornada,
+    )
+      ? relacionadas.map((r) => r.plano)
+      : undefined;
+  const cabe =
+    conjunto &&
+    new TextEncoder().encode(JSON.stringify({ plano, acao: "confirmar", outras: conjunto }))
+      .length <= 60000;
+  const corpoDaConfirmacao = (atual: Plano) => ({
+    plano: atual,
+    acao: "confirmar",
+    ...(cabe && !atual.dados.conferidos.length && { outras: conjunto }),
+  });
   async function anexar(plano: Plano, arquivo: File) {
     const corpo = new FormData();
-    corpo.append("pedido", JSON.stringify({ plano, acao: "confirmar" }));
+    corpo.append("pedido", JSON.stringify(corpoDaConfirmacao(plano)));
     corpo.append("arquivo", arquivo);
     const res = await fetch("/api/v1/assistente-gerencial/plano", {
       method: "POST",
@@ -267,10 +297,7 @@ export function RevisaoDoPlano({
           ? await anexar(atual, arquivo)
           : await apiClient.post<Resultado>(
               "/api/v1/assistente-gerencial/plano",
-              {
-                plano: atual,
-                acao: incerto ? "conferir" : "confirmar",
-              },
+              incerto ? { plano: atual, acao: "conferir" } : corpoDaConfirmacao(atual),
               { timeoutMs: 60000 },
             );
         if (
@@ -413,7 +440,16 @@ export function RevisaoDoPlano({
         {jornada ? t("Passos desta parte") : t("Passos conferidos")} · {conferidos.length}/
         {passos.length}
       </p>
-      {(jornada || passos.length > 1) && !encerrado && proximo && (
+      {conjunto && (
+        <p className="mt-1 text-xs text-text-muted">
+          {cabe
+            ? t(
+                "Ao confirmar, as outras revisões ficam salvas por sete dias. Cada revisão exige sua confirmação.",
+              )
+            : t("O pedido é grande. Cada revisão será salva separadamente quando você a iniciar.")}
+        </p>
+      )}
+      {!conjunto && (jornada || passos.length > 1) && !encerrado && proximo && (
         <p className="mt-1 text-xs text-text-muted">
           {t(
             "Ao confirmar o primeiro passo, você pode continuar em Revisões salvas por sete dias.",

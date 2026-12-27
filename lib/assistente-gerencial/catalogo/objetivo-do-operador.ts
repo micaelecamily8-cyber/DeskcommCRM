@@ -1,4 +1,6 @@
 import "server-only";
+import { pedidoDeMeta } from "./gestao-da-empresa-schema";
+import { pedidosDeOperacao } from "./operacao-revisada-schema";
 import type { FontesDaOportunidade } from "./oportunidade-do-operador";
 import { montarProposta, propostaDoCatalogo, type ProdutosConsultados } from "./venda-do-operador";
 import type { TarefasConsultadas } from "./tarefas-da-equipe";
@@ -52,6 +54,8 @@ export const pedidoComposto = z.strictObject({
 // O modelo entrega todos os públicos na mesma chamada. Os planos já assinados
 // continuam usando a seleção individual de cada revisão.
 export const objetivoPorGrupos = pedidoComposto.omit({ comercial: true }).extend({
+  metas: z.array(pedidoDeMeta).min(1).max(8).nullable().optional(),
+  operacoes: pedidosDeOperacao.shape.acoes.nullable().optional(),
   grupos_comerciais: z.array(pedidoComposto.shape.comercial.unwrap()).max(8).nullable(),
 });
 const grande =

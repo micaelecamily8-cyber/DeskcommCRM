@@ -999,7 +999,7 @@ export function ferramentasDaConta({
           }),
           preparar_objetivo: tool({
             description:
-              "Prepara cadastros, alterações comerciais, tarefas, materiais, memória, vínculos de IA, roteadores, repasses e campanhas. Inclua TODOS os grupos comerciais em grupos_comerciais numa só chamada. Se os passos, destinos ou prazos diferem entre clientes, use um grupo por público distinto. Conte os grupos antes de propor. Cada contato aparece em um único grupo. Para vincular uma tarefa ao cartão existente sem criá-lo ou movê-lo, use usar_negocio com o funil antes da tarefa. Em tarefa, para_vendedor=true usa o vendedor do cartão anterior de cada contato. Para pessoa indicada use responsavel com nome exato, sem para_vendedor. Para si omita ambos. Consulte primeiro os registros e produtos. Para mover um negócio use um grupo por nomes do contato e passo mover_negocio, com funil e etapa de destino. O servidor confere se há só um negócio aberto da pessoa no funil, sem exigir título. Para corrigir telefone, e-mail ou nome de preferência use o público do grupo por nomes com uma única pessoa e passos com tipo tratamento, campo phone_number, email ou display_name e depois igual ao valor informado na mensagem, com telefone internacional. Para vários campos do mesmo contato inclua um passo por campo no mesmo grupo. Para homônimos use cadastro com nome e email. A troca do e-mail que distingue homônimos exige a ficha. Em pessoas, se_ausente=cadastrar só com pedido explícito. Use null para blocos não solicitados. Criação de agente, fluxo ou regra usa preparar_implantacao. Para tarefa por entrada específica use propor_rotina com tarefa_de_entrada. Não grava.",
+              "Para ações independentes de áreas diferentes inclua também metas (mesmas regras de revisar_meta_mensal) e operacoes (ações de revisar_operacao) na mesma chamada. Prepara cadastros, alterações comerciais, tarefas, materiais, memória, vínculos de IA, roteadores, repasses e campanhas. Inclua TODOS os grupos comerciais em grupos_comerciais numa só chamada. Se os passos, destinos ou prazos diferem entre clientes, use um grupo por público distinto. Conte os grupos antes de propor. Cada contato aparece em um único grupo. Para vincular uma tarefa ao cartão existente sem criá-lo ou movê-lo, use usar_negocio com o funil antes da tarefa. Em tarefa, para_vendedor=true usa o vendedor do cartão anterior de cada contato. Para pessoa indicada use responsavel com nome exato, sem para_vendedor. Para si omita ambos. Consulte primeiro os registros e produtos. Para mover um negócio use um grupo por nomes do contato e passo mover_negocio, com funil e etapa de destino. O servidor confere se há só um negócio aberto da pessoa no funil, sem exigir título. Para corrigir telefone, e-mail ou nome de preferência use o público do grupo por nomes com uma única pessoa e passos com tipo tratamento, campo phone_number, email ou display_name e depois igual ao valor informado na mensagem, com telefone internacional. Para vários campos do mesmo contato inclua um passo por campo no mesmo grupo. Para homônimos use cadastro com nome e email. A troca do e-mail que distingue homônimos exige a ficha. Em pessoas, se_ausente=cadastrar só com pedido explícito. Use null para blocos não solicitados. Criação de agente, fluxo ou regra usa preparar_implantacao. Para tarefa por entrada específica use propor_rotina com tarefa_de_entrada. Não grava.",
             inputSchema: objetivoPorGrupos,
             execute: async (pedido) => {
               const ordem = ++pedidosDePlano;
@@ -1013,15 +1013,36 @@ export function ferramentasDaConta({
                     "Consulte a conversa que será encaminhada antes de preparar a revisão.",
                   );
                 }
-                const grupos = await prepararObjetivo(
-                  await contextoDoRascunho(),
-                  caminho,
-                  fuso,
-                  { ...pedido, comercial: pedido.grupos_comerciais },
-                  tarefasConsultadas,
-                  produtosConsultados,
-                  fontesComerciais,
-                );
+                const contexto = await contextoDoRascunho();
+                const { metas, operacoes, grupos_comerciais, objetivo, ...blocos } = pedido;
+                const temBase =
+                  grupos_comerciais?.length || Object.values(blocos).some((b) => b?.length);
+                const base = temBase
+                  ? await prepararObjetivo(
+                      contexto,
+                      caminho,
+                      fuso,
+                      { ...blocos, objetivo, comercial: grupos_comerciais },
+                      tarefasConsultadas,
+                      produtosConsultados,
+                      fontesComerciais,
+                    )
+                  : [];
+                const extras = operacoes?.length
+                  ? await proporOperacoes(
+                      contexto,
+                      operacoes,
+                      fontesDaOperacao.entradas,
+                      negociosConsultados,
+                      fontesDaOperacao.atendimento,
+                      ultimaMensagem,
+                    )
+                  : [];
+                for (const meta of metas ?? []) extras.push(await proporMeta(contexto, meta));
+                if (metas?.length) fontes.add("gestao_da_empresa");
+                const grupos = incluirAjustesRevisados(base, extras, objetivo);
+                if (!grupos.length)
+                  throw new Impedimento("Qual mudança você quer revisar primeiro?");
                 objetivosPreparados.set(ordem, grupos);
 
                 fontes.add("operacoes_da_conta");

@@ -86,3 +86,57 @@ it("distingue filtros e edição de instruções sem repassar o conteúdo privad
     ).estado,
   ).toBe("coberto");
 });
+
+it("confere etapas, prazos e vínculos de implantação sem revelar instruções ou textos não citados", async () => {
+  const passos = [
+    {
+      recurso: "fluxo",
+      nome: "Retorno",
+      etapas: [
+        { acao: "lembrete", espera_minutos: 45, vence_em_dias: 1, texto: "Rever medidas" },
+        { acao: "mensagem", espera_minutos: 90, texto: "Mensagem confidencial" },
+      ],
+    },
+    {
+      recurso: "agente",
+      nome: "Consultor",
+      fluxo: "Retorno",
+      instrucoes: "Instrução privada",
+      ferramentas: [],
+    },
+    {
+      recurso: "automacao",
+      nome: "Entrada",
+      efeito: { acao: "iniciar", fluxo: "Retorno" },
+      etiqueta: "Etiqueta privada",
+    },
+  ].map((conteudo) => ({
+    tipo: "implantacao",
+    modo: "criar",
+    conteudo,
+    materiais: [],
+    fluxo_id: conteudo.recurso === "fluxo" ? null : "identificador-privado",
+  }));
+  vi.mocked(responderComIaDaEmpresa).mockImplementationOnce(async (p) => {
+    expect(JSON.stringify(p.messages)).not.toMatch(
+      /Mensagem confidencial|Instrução privada|Etiqueta privada|identificador-privado/,
+    );
+    expect(JSON.parse(String(p.messages[0]!.content)).revisoes[0]).toMatchObject([
+      {
+        etapas: [
+          { acao: "lembrete", espera_minutos: 45, vence_em_dias: 1, titulo: "Rever medidas" },
+          { acao: "mensagem", espera_minutos: 90 },
+        ],
+      },
+      { fluxo: true, acompanhamento: "Retorno", ferramentas: 0 },
+      { efeito: "iniciar", acompanhamento: "Retorno" },
+    ]);
+    return { result: { text: '{"estado":"coberto","pergunta":null}' } } as never;
+  });
+  const r = await conferirPedido({
+    ...pedido,
+    mensagens: [{ role: "user", content: "Consultor, Retorno, Rever medidas, Entrada" }],
+    planos: [{ dados: { passos } } as unknown as Plano],
+  });
+  expect(r.estado).toBe("coberto");
+});

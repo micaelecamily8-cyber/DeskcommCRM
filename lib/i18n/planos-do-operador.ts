@@ -529,6 +529,15 @@ export const TEXTOS_PLANOS_DO_OPERADOR = {
     en: "There are multiple pending reviews. Open Saved reviews and choose one to resume.",
   },
   "Resultado pendente": { es: "Resultado pendiente", en: "Result pending" },
+  "Ao confirmar, as outras revisões ficam salvas por sete dias. Cada revisão exige sua confirmação.":
+    {
+      es: "Al confirmar, las demás revisiones se guardan durante siete días. Cada revisión requiere tu confirmación.",
+      en: "When you confirm, the other reviews are saved for seven days. Each review needs your confirmation.",
+    },
+  "O pedido é grande. Cada revisão será salva separadamente quando você a iniciar.": {
+    es: "La solicitud es grande. Cada revisión se guardará por separado al iniciarla.",
+    en: "This request is large. Each review will be saved separately when you start it.",
+  },
   "Ao confirmar o primeiro passo, você pode continuar em Revisões salvas por sete dias.": {
     es: "Al confirmar el primer paso, puedes continuar en Revisiones guardadas durante siete días.",
     en: "After confirming the first step, you can continue in Saved reviews for seven days.",

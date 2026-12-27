@@ -375,3 +375,66 @@ it("recusa confirmação da recuperação se outra aba cancelou", async () => {
   await expect(retomarPlano(c, p.dados.id)).rejects.toThrow("não está disponível");
   expect(avancar).toHaveBeenCalledExactlyOnceWith(c, p.dados, false, "http://localhost");
 });
+
+function conjuntoDeRevisoes() {
+  const ids = [randomUUID(), randomUUID(), randomUUID()] as const;
+  const parte = (id: string) =>
+    assinarPlano({
+      ...plano().dados,
+      id,
+      catalogo: { publico: null },
+      revisoes_do_pedido: [...ids],
+    });
+  return [parte(ids[0]), parte(ids[1]), parte(ids[2])] as const;
+}
+it("salva as revisões do mesmo pedido de uma vez e executa apenas a escolhida", async () => {
+  const [a, b, d] = conjuntoDeRevisoes();
+  const feito = assinarPlano({
+    ...b.dados,
+    conferidos: [{ id: randomUUID(), versao: new Date().toISOString() }],
+  });
+  vi.mocked(queryOne)
+    .mockResolvedValueOnce({ plan: b, state: "ready" })
+    .mockResolvedValueOnce({ plan_id: b.dados.id })
+    .mockResolvedValueOnce({ state: "ready" });
+  vi.mocked(avancar).mockResolvedValue(feito);
+  await expect(avancarPersistido(c, b, true, "local", [d, a])).resolves.toEqual(feito);
+  expect(query).toHaveBeenCalledTimes(1);
+  expect(query).toHaveBeenCalledWith(expect.stringContaining("on conflict do nothing"), [
+    c.org,
+    c.usuario,
+    JSON.stringify([b, d, a]),
+  ]);
+  expect(revisarPendentes).toHaveBeenCalledTimes(3);
+  expect(avancar).toHaveBeenCalledTimes(1);
+  expect(avancar).toHaveBeenCalledWith(c, b.dados, true, "local");
+});
+it("recusa revisões faltantes, repetidas, adulteradas ou de outra pessoa, empresa ou pedido antes da gravação", async () => {
+  const [a, b, d] = conjuntoDeRevisoes();
+  const alheia = conjuntoDeRevisoes()[1];
+  for (const outras of [
+    [b],
+    [d, d],
+    [a, d],
+    [alheia, d],
+    [{ ...b, assinatura: "0".repeat(64) }, d],
+    [assinarPlano({ ...b.dados, usuario: randomUUID() }), d],
+    [assinarPlano({ ...b.dados, org: randomUUID() }), d],
+    [assinarPlano({ ...b.dados, revisoes_do_pedido: [d.dados.id, b.dados.id, a.dados.id] }), d],
+  ]) {
+    await expect(avancarPersistido(c, a, true, "local", outras)).rejects.toThrow();
+  }
+  await expect(avancarPersistido(c, a, false, "local", [b, d])).rejects.toThrow();
+  expect(query).not.toHaveBeenCalled();
+  expect(avancar).not.toHaveBeenCalled();
+});
+it("não salva um pedido parcial se uma área perder permissão", async () => {
+  const [a, b, d] = conjuntoDeRevisoes();
+  vi.mocked(revisarPendentes)
+    .mockResolvedValueOnce(a.dados.passos)
+    .mockResolvedValueOnce(b.dados.passos)
+    .mockRejectedValueOnce(Error("acesso negado"));
+  await expect(avancarPersistido(c, a, true, "local", [b, d])).rejects.toThrow("acesso negado");
+  expect(query).not.toHaveBeenCalled();
+  expect(avancar).not.toHaveBeenCalled();
+});
