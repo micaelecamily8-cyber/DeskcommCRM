@@ -136,6 +136,13 @@ export const rotina = z.discriminatedUnion("recurso", [
         vence_em_dias: z.number().int().min(0).max(365),
       }),
       z.strictObject({
+        acao: z.literal("tarefa_de_entrada"),
+        entrada: nome.max(120),
+        responsavel: nome.nullable(),
+        titulo,
+        vence_em_dias: z.number().int().min(0).max(365),
+      }),
+      z.strictObject({
         acao: z.literal("primeira_mensagem"),
         canal: nome,
         autorizacao: etiqueta,
@@ -297,6 +304,12 @@ export const passo = z.discriminatedUnion("tipo", [
     tipo: z.literal("rascunho"),
     id,
     conteudo: rotina,
+    captacao: z
+      .strictObject({
+        entrada: z.strictObject({ id, nome: z.string(), ativa: z.boolean() }),
+        responsavel: z.strictObject({ id, nome: z.string() }).nullable(),
+      })
+      .optional(),
     canal_saida: z
       .strictObject({ id, nome, primeiro_contato: z.literal(true).optional() })
       .optional(),

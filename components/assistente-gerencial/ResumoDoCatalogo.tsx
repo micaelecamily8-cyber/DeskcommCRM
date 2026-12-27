@@ -158,6 +158,22 @@ function ResumoDoRascunho({ p }: { p: Rascunho }) {
                   </>
                 )}
               </>
+            ) : r.efeito.acao === "tarefa_de_entrada" ? (
+              <>
+                {t("Somente negócios novos da entrada")} · {p.captacao?.entrada.nome}
+                <br />
+                {t("Tarefa")} · {r.efeito.titulo} · {t("Prazo em dias")} {r.efeito.vence_em_dias}
+                <br />
+                {p.captacao?.responsavel
+                  ? t("Responsável") + " · " + p.captacao.responsavel.nome
+                  : t("Para o vendedor do negócio. Sem vendedor, a tarefa não é criada.")}
+                {!p.captacao?.entrada.ativa && (
+                  <>
+                    <br />
+                    {t("A entrada está pausada. Ativar a regra não ativa a entrada.")}
+                  </>
+                )}
+              </>
             ) : r.efeito.acao === "tarefa" ? (
               <>
                 {t("Tarefa imediata para o dono do negócio que gerou o evento")} · {r.efeito.titulo}{" "}

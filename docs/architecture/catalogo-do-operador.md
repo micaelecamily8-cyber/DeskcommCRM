@@ -189,6 +189,8 @@ As três leituras estão disponíveis durante a orientação. As demais preparam
 | `propor_publicacao` | Publicar o desenho salvo após revisar o alcance | Exibir vínculos ativos. A ativação de uma regra exige nova revisão. |
 | `preparar_retomada` | Retomar uma inscrição pausada manualmente | Revalidar contato, pausa e tempo restante. A retomada pode levar ao envio após a avaliação do motor. |
 
+A tarefa por origem usa a operação de automação existente com a ferramenta `propor_rotina`. A revisão da ativação ou pausa vem em `propor_plano`. Confira os [filtros e o percurso](autonomia-do-operador.md) e os [testes de captação](../../lib/assistente-gerencial/catalogo/tarefa-da-entrada.test.ts). As ferramentas existentes ganharam um novo tipo de regra.
+
 ### Como auditar uma alteração
 
 A conversa usa a empresa e a pessoa da sessão. Na Inbox, uma referência só aponta um candidato.

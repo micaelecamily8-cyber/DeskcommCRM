@@ -53,6 +53,18 @@ export const TEXTOS_PLANOS_DO_OPERADOR = {
     en: "Pause new contact intake now",
     es: "Pausar la entrada de nuevos contactos ahora",
   },
+  "Somente negócios novos da entrada": {
+    en: "Only new deals from this source",
+    es: "Solo negocios nuevos de esta entrada",
+  },
+  "Para o vendedor do negócio. Sem vendedor, a tarefa não é criada.": {
+    en: "For the deal owner. No task is created without an owner.",
+    es: "Para el responsable del negocio. Sin responsable, no se crea la tarea.",
+  },
+  "A entrada está pausada. Ativar a regra não ativa a entrada.": {
+    en: "The source is paused. Enabling the rule leaves it paused.",
+    es: "La entrada está en pausa. Activar la regla no activa la entrada.",
+  },
   "Criar entrada de contatos pausada": {
     en: "Create a paused contact source",
     es: "Crear una entrada de contactos en pausa",

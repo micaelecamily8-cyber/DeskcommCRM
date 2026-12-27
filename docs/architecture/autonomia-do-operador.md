@@ -96,3 +96,20 @@ O recibo exige o mesmo usuário, empresa, operação, recurso e ação na audito
 A janela mostra a revisão. Em `lib/assistente-gerencial/catalogo/captacao-do-operador.ts` a consulta usa a sessão, as permissões e a organização da pessoa. A execução passa por `operacao-revisada.ts` e por `lib/operacao/entradas-automaticas.ts`. O serviço revalida o vínculo da etapa ao funil da organização. A atualização condiciona a escrita à versão aprovada e ao estado pausado. O resultado pode ser conferido em Entradas e no funil. A configuração só afeta futuras captações após ativação. Não movimenta cartões existentes, cadastra segredos ou publica formulários externos.
 
 O identificador assinado impede repetir o mesmo cadastro. O nome é conferido de novo antes da gravação. Duas revisões diferentes e simultâneas não têm garantia de unicidade por nome no banco. Se houver homônimos, o assistente interrompe a seleção. Os testes de regressão ficam em `lib/assistente-gerencial/catalogo/operacao-revisada.test.ts`.
+
+## Etapa 21 — Uma tarefa a cada negócio novo de uma entrada
+
+**Destino**. Extensão do assistente opcional. A pessoa pede uma rotina pela janela. O servidor resolve a entrada e o funil da empresa. A IA pode incluir uma etiqueta do contato e indicar o vendedor do negócio ou uma pessoa da equipe. O assistente não altera o proprietário do negócio.
+
+| Pedido | Consulta e orientação | Execução e conferência |
+| --- | --- | --- |
+| Criar uma regra para uma origem | A entrada deve ser de captação e pertencer ao funil. O servidor identifica uma única pessoa ativa se o pedido especificar um nome. | A revisão da rotina salva a regra pausada pela rota de automações. A releitura confere a origem, o funil, a ação, o destinatário e o prazo. |
+| Ensaiar a regra | O avaliador nativo simula a entrada certa, entrada diferente, ausência de origem, outro funil e ausência da etiqueta. | Não há criação de tarefa no ensaio. O resultado informa se a entrada está ativa. |
+| Ativar ou pausar | A proposta exige o perfil exato de regra com uma única tarefa. A tela mostra o gatilho, a entrada, o funil, o prazo, o responsável e a etiqueta exigida. | Ativar exige nova confirmação com comparação da versão e releitura. A ativação não liga a entrada nem processa a fila. |
+| Verificar uma tarefa | O histórico parte do evento de criação do negócio. O acesso ao contato, cartão, execuções e tarefas limita a consulta. | A comprovação liga evento, cartão, contato, execução e tarefa pelo recibo. Compara o responsável atual com o do recibo. |
+
+A implementação em `lib/assistente-gerencial/catalogo/tarefa-da-entrada.ts` integra a preparação de rotinas, o ensaio e a revisão de ativação. A regra usa `lead.created`, a origem em `trigger_config.webhook_source_id`, o filtro de funil e a ação nativa de tarefa. O motor lê a origem dos metadados do negócio. A mudança de etapa continua com seu próprio gatilho. Sem vendedor, o motor registra que pulou uma tarefa destinada ao vendedor. Uma tarefa para pessoa fixa independe do dono do negócio.
+
+Para ativar, o servidor compara a origem dos negócios pendentes da organização com a entrada revisada. Considera apenas eventos da entidade aceita pelo motor, ignorando a cópia legada do banco. Lê no máximo cem eventos e recusa ativar se a leitura for incompleta ou um evento não identificar o negócio. Consulta com acesso administrativo apenas após os controles da empresa e do operador. Nenhum conteúdo da fila vai para o modelo. A consulta é uma verificação anterior à escrita, sem travar a chegada de novos eventos.
+
+O fechamento do ciclo cabe ao motor de automações e à fila do CRM. A deduplicação normal depende do registro de consumo do evento. Invocar a ação diretamente duas vezes não oferece a mesma proteção. O teste da fila não garante execução única se o processo cair entre a gravação da tarefa e a marcação do consumo.

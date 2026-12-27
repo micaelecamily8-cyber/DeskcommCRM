@@ -130,6 +130,16 @@ const passo = z.discriminatedUnion("tipo", [
     ativa: z.boolean(),
     entrada: nome.nullable(),
     saida: nome.nullable(),
+    tarefa_da_entrada: z
+      .strictObject({
+        entrada: z.strictObject({ id, nome: z.string(), ativa: z.boolean() }),
+        funil: destinoDaRegra,
+        etiqueta: z.string().nullable(),
+        responsavel: z.strictObject({ id, nome: z.string() }).nullable(),
+        titulo: nome,
+        vence_em_dias: z.number().int().min(0).max(365),
+      })
+      .optional(),
     tarefa_da_etapa: z
       .strictObject({
         funil: destinoDaRegra,

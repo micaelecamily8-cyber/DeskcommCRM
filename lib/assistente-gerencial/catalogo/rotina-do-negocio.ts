@@ -129,6 +129,7 @@ export async function examinarNegocio(
       fonte,
       relogio(opcoes?.fuso, leitor.user.idioma),
       e.id,
+      regra.trigger_event === "lead.created" ? "lead.created" : "lead.stage_changed",
     );
     const depois =
       x.assigned_at && x.owner_user_id

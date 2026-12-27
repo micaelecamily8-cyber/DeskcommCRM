@@ -119,8 +119,44 @@ function descrever(p: Passo, texto: string) {
       return { ...base, nome: citado(a.nome) };
     case "reservar":
       return { ...base, inicio: a.inicio, responsavel: citado(a.responsavel) };
+    case "rascunho": {
+      const r = a.conteudo;
+      if (r.recurso !== "automacao") return { ...base, recurso: r.recurso, nome: citado(r.nome) };
+      const e = r.efeito;
+      return {
+        ...base,
+        recurso: r.recurso,
+        nome: citado(r.nome),
+        evento: r.evento,
+        efeito: e.acao,
+        funil: citado(a.destino?.funil.nome),
+        etapa: citado(a.destino?.etapa?.nome),
+        etiqueta: citado(r.etiqueta),
+        entrada: citado(a.captacao?.entrada.nome),
+        ativa: false,
+        ...((e.acao === "tarefa_de_entrada" || e.acao === "tarefa") && {
+          titulo: citado(e.titulo),
+          dias: e.vence_em_dias,
+          para: a.captacao?.responsavel ? citado(a.captacao.responsavel.nome) : "dono_do_negocio",
+        }),
+      };
+    }
     case "regra":
-      return { ...base, ativa: a.ativa, nome: citado(a.nome) };
+      return {
+        ...base,
+        ativa: a.ativa,
+        nome: citado(a.nome),
+        ...("tarefa_da_entrada" in a &&
+          a.tarefa_da_entrada && {
+            entrada: citado(a.tarefa_da_entrada.entrada.nome),
+            funil: citado(a.tarefa_da_entrada.funil.name),
+            titulo: citado(a.tarefa_da_entrada.titulo),
+            dias: a.tarefa_da_entrada.vence_em_dias,
+            para: a.tarefa_da_entrada.responsavel
+              ? citado(a.tarefa_da_entrada.responsavel.nome)
+              : "dono_do_negocio",
+          }),
+      };
     default:
       return {
         ...base,

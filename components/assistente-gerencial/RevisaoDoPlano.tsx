@@ -100,13 +100,37 @@ function Resumo({ p, fuso, conferido }: { p: Passo; conferido: boolean; fuso: st
       <>
         <strong>
           {p.ativa
-            ? p.tarefa_da_etapa
+            ? p.tarefa_da_etapa || p.tarefa_da_entrada
               ? t("Ativar regra")
               : t("Reativar regra")
             : t("Pausar regra")}{" "}
           · {p.nome}
         </strong>
-        {p.tarefa_da_etapa ? (
+        {p.tarefa_da_entrada ? (
+          <>
+            <p>
+              {t("Somente negócios novos da entrada")} · {p.tarefa_da_entrada.entrada.nome} →{" "}
+              {p.tarefa_da_entrada.funil.name}
+            </p>
+            {p.entrada && (
+              <p>
+                {t("Etiqueta exigida no contato")} · {p.entrada}
+              </p>
+            )}
+            <p>
+              {t("Tarefa")} · {p.tarefa_da_entrada.titulo} · {t("Prazo em dias")}{" "}
+              {p.tarefa_da_entrada.vence_em_dias}
+            </p>
+            <p>
+              {p.tarefa_da_entrada.responsavel
+                ? t("Responsável") + " · " + p.tarefa_da_entrada.responsavel.nome
+                : t("Para o vendedor do negócio. Sem vendedor, a tarefa não é criada.")}
+            </p>
+            {!p.tarefa_da_entrada.entrada.ativa && (
+              <p>{t("A entrada está pausada. Ativar a regra não ativa a entrada.")}</p>
+            )}
+          </>
+        ) : p.tarefa_da_etapa ? (
           <>
             <p>
               {t("Mudança de etapa")} · {p.tarefa_da_etapa.funil.name} →{" "}
@@ -598,7 +622,7 @@ export function RevisaoDoPlano({
                         ? t("Confirmar reposição")
                         : proximo.tipo === "regra"
                           ? proximo.ativa
-                            ? proximo.tarefa_da_etapa
+                            ? proximo.tarefa_da_etapa || proximo.tarefa_da_entrada
                               ? t("Confirmar ativação")
                               : t("Confirmar reativação")
                             : t("Confirmar pausa")
