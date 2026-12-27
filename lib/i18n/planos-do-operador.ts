@@ -53,6 +53,20 @@ export const TEXTOS_PLANOS_DO_OPERADOR = {
     en: "Pause new contact intake now",
     es: "Pausar la entrada de nuevos contactos ahora",
   },
+  "Criar entrada de contatos pausada": {
+    en: "Create a paused contact source",
+    es: "Crear una entrada de contactos en pausa",
+  },
+  "Trocar destino da entrada pausada": {
+    en: "Change the destination of the paused source",
+    es: "Cambiar el destino de la entrada en pausa",
+  },
+  "Destino anterior": { en: "Previous destination", es: "Destino anterior" },
+  "Destino da captação": { en: "Lead destination", es: "Destino de la captación" },
+  "A ativação exige outra confirmação. Os negócios existentes permanecem onde estão.": {
+    en: "Activation requires separate confirmation. Existing deals stay where they are.",
+    es: "La activación requiere otra confirmación. Los negocios existentes permanecen donde están.",
+  },
   "Reativar a entrada de contatos agora": {
     en: "Resume contact intake now",
     es: "Reactivar la entrada de contactos ahora",

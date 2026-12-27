@@ -73,6 +73,14 @@ function descrever(p: Passo, texto: string) {
     }
     case "operacao_revisada": {
       const e = a.efeito;
+      if ("destino" in e)
+        return {
+          tipo: e.acao,
+          entrada: citado(e.nome),
+          funil: citado(e.destino.funil.nome),
+          etapa: citado(e.destino.etapa.nome),
+          ativa: false,
+        };
       return e.acao === "estado_entrada"
         ? { tipo: e.acao, entrada: citado(e.nome), ativa: e.ativa }
         : {

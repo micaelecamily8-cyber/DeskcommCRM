@@ -658,6 +658,31 @@ export function ResumoDoCatalogo({
   }
   if (p.tipo === "operacao_revisada") {
     const e = p.efeito;
+    if ("destino" in e)
+      return (
+        <div>
+          <strong>{e.nome}</strong>
+          <p>
+            {e.anterior
+              ? t("Trocar destino da entrada pausada")
+              : t("Criar entrada de contatos pausada")}
+          </p>
+          {e.anterior && (
+            <p>
+              {t("Destino anterior")} · {e.anterior.nome_funil} → {e.anterior.nome_etapa}
+            </p>
+          )}
+          <p>
+            {t("Destino da captação")} · {e.destino.funil.nome} → {e.destino.etapa.nome}
+          </p>
+          <p>
+            {t("A ativação exige outra confirmação. Os negócios existentes permanecem onde estão.")}
+          </p>
+          {e.anterior?.autoriza_ia && (
+            <p>{t("Esta entrada autoriza a IA a atender novos contatos.")}</p>
+          )}
+        </div>
+      );
     if (e.acao === "estado_entrada")
       return (
         <div>
@@ -988,7 +1013,7 @@ export function destinoDoCatalogo(p: Passo, id: string) {
   if (p.tipo === "configurar_atendimento")
     return "canal" in p.efeito ? "/app/connections" : "/app/templates";
   if (p.tipo === "operacao_revisada")
-    return p.efeito.acao === "estado_entrada" ? "/app/webhooks" : "/app/leads/" + p.id;
+    return p.efeito.acao !== "editar_negocio" ? "/app/webhooks" : "/app/leads/" + p.id;
   if (p.tipo === "etapa_do_funil") return "/app/kanban";
   if (p.tipo === "agente" || p.tipo === "versao_do_agente") return "/app/ai/agents/" + p.id;
   if (p.tipo === "retomada") return "/app/ai/followups/enrollments/" + p.id;

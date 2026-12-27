@@ -89,6 +89,7 @@ function alvoDoAjuste(p: Plano["dados"]["passos"][number]) {
         ? "canal/" + p.id
         : "resposta/" + p.efeito.escopo + "/" + normal(p.efeito.titulo);
     case "operacao_revisada":
+      if (p.efeito.acao === "criar_entrada") return "entrada-nova/" + normal(p.efeito.nome);
       return (
         (p.efeito.acao === "editar_negocio" ? "responsavel_do_negocio" : "entrada") + "/" + p.id
       );

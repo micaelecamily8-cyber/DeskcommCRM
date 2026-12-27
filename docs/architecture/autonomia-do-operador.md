@@ -82,3 +82,17 @@ Os contratos e as verificações ficam em `catalogo/operacao-revisada-schema.ts`
 O assistente opcional usa as consultas de atendimento e a ferramenta de revisão já oferecidas na conversa. Os contratos de revisão estão em `lib/assistente-gerencial/catalogo/atendimento-revisado-schema.ts`. O catálogo valida os destinos, a sessão e as permissões. A janela mostra o alvo e o efeito. A confirmação passa por `atendimento-revisado.ts` e, para conexões, por `avisos-do-aparelho.ts`. As rotas de respostas rápidas continuam disponíveis sem o assistente. Somente uma requisição construída internamente associa a versão e o identificador da revisão à gravação. A lista de avisos usa o esquema nativo, o comparador da ingestão e a versão da sessão, pois a operação de substituição integral não recebe a versão aprovada.
 
 O recibo exige o mesmo usuário, empresa, operação, recurso e ação na auditoria. Uma mudança concorrente pede nova leitura. A confirmação de uma resposta não envia a mensagem e a de uma exceção não ativa o canal. Os efeitos aparecem em Respostas rápidas ou Conexões. O diagnóstico em `turnos-da-conversa.ts` usa a conversa individual já autorizada e não altera o agente que atende clientes.
+
+## Etapa 20 — Captação e funil de vendas
+
+**Destino**. O assistente opcional usa o serviço de entradas do núcleo. A tela e o MCP mantêm os contratos anteriores. A entrada criada pela conversa nasce pausada, com atendimento por IA desligado. A ativação é uma decisão separada.
+
+| Pedido | Consulta | Operação após confirmação | Conferência |
+| --- | --- | --- | --- |
+| Onde caem os contatos desta entrada? | Nome exato, estado da entrada, funil e etapa, inclusive indicação de arquivamento. | Somente leitura. | Empresa e acesso às duas telas. A consulta não devolve endereço nem credenciais. |
+| Crie uma entrada para esta etapa | Confere se o nome está livre, identifica funil ativo e etapa em uso. | Cria uma entrada pausada com identificador da revisão. | Confere nome, estado, autorização da IA, destino e recibo de criação. |
+| Corrija o destino | Compara a versão consultada com a atual. | Troca apenas o funil e a etapa de uma entrada de captação pausada. | Preserva o estado e a autorização. Confere o destino e o recibo de atualização. |
+
+A janela mostra a revisão. Em `lib/assistente-gerencial/catalogo/captacao-do-operador.ts` a consulta usa a sessão, as permissões e a organização da pessoa. A execução passa por `operacao-revisada.ts` e por `lib/operacao/entradas-automaticas.ts`. O serviço revalida o vínculo da etapa ao funil da organização. A atualização condiciona a escrita à versão aprovada e ao estado pausado. O resultado pode ser conferido em Entradas e no funil. A configuração só afeta futuras captações após ativação. Não movimenta cartões existentes, cadastra segredos ou publica formulários externos.
+
+O identificador assinado impede repetir o mesmo cadastro. O nome é conferido de novo antes da gravação. Duas revisões diferentes e simultâneas não têm garantia de unicidade por nome no banco. Se houver homônimos, o assistente interrompe a seleção. Os testes de regressão ficam em `lib/assistente-gerencial/catalogo/operacao-revisada.test.ts`.

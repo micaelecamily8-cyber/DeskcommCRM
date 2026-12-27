@@ -6,7 +6,12 @@ import { updateLeadHandler } from "@/app/api/v1/leads/_handler";
 import { updateLeadSchema } from "@/lib/schemas/leads";
 import { ApiError } from "@/lib/api/types";
 import { requireSupportWrite } from "@/lib/impersonate/support";
-import { definirEntradaRevisada } from "@/lib/operacao/entradas-automaticas";
+import { prepararCaptacao, conferirCaptacao } from "./captacao-do-operador";
+import {
+  criarEntradaPausada,
+  redirecionarEntradaPausada,
+  definirEntradaRevisada,
+} from "@/lib/operacao/entradas-automaticas";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reciboDaOperacao } from "../recibo-do-operador";
 import { catalogoDoOperador } from "./catalogo-do-operador";
@@ -78,7 +83,9 @@ export async function proporOperacoes(
     if (!ids.has(q.acao)) throw new Impedimento("Sem permissão para esta operação.");
     const base = { tipo: "operacao_revisada" as const, operacao: randomUUID() };
     let passo: OperacaoRevisada | PassoAtendimento;
-    if (q.acao !== "estado_entrada" && q.acao !== "editar_negocio")
+    if (q.acao === "criar_entrada" || q.acao === "redirecionar_entrada")
+      passo = await prepararCaptacao(c, q, entradas);
+    else if (q.acao !== "estado_entrada" && q.acao !== "editar_negocio")
       passo = await prepararAtendimento(c, q, consultas, mensagem);
     else if (q.acao === "estado_entrada") {
       const referencia = entradas.get(q.entrada);
@@ -148,6 +155,7 @@ export async function proporOperacoes(
 }
 async function conferirEstado(c: ContextoPlano, p: OperacaoRevisada, feito: boolean) {
   const e = p.efeito;
+  if ("destino" in e) return conferirCaptacao(c, p, e, feito);
   if (e.acao === "estado_entrada") {
     const x = await entrada(c, e.nome);
     if (
@@ -190,13 +198,27 @@ export async function gravarOperacao(
   antes: () => Promise<void>,
 ) {
   const e = p.efeito;
-  const auth = await acesso(c, e.acao === "estado_entrada" ? "webhook_sources" : "crm_leads");
+  const auth = await acesso(c, e.acao === "editar_negocio" ? "crm_leads" : "webhook_sources");
   if (await requireSupportWrite()) throw new Impedimento("Sem permissão para esta operação.");
   await revisarOperacao(c, p);
   const actor = { type: "user" as const, id: c.usuario, role: auth.org.role };
   await antes();
   try {
-    if (e.acao === "estado_entrada") {
+    if ("destino" in e) {
+      const deps = {
+        supabase: createAdminClient(),
+        organizationId: c.org,
+        actor,
+        requestId: p.operacao,
+      };
+      const alvo = {
+        default_pipeline_id: e.destino.funil.id,
+        default_stage_id: e.destino.etapa.id,
+      };
+      if (e.acao === "criar_entrada")
+        await criarEntradaPausada(deps, p.id, { name: e.nome, ...alvo });
+      else await redirecionarEntradaPausada(deps, { id: p.id, versao: p.versao, ...alvo });
+    } else if (e.acao === "estado_entrada") {
       await definirEntradaRevisada(
         { supabase: createAdminClient(), organizationId: c.org, actor, requestId: p.operacao },
         { id: p.id, ativa: e.ativa, versao: p.versao },
@@ -226,7 +248,13 @@ export async function gravarOperacao(
 }
 export async function conferirOperacao(c: ContextoPlano, p: OperacaoRevisada) {
   await conferirEstado(c, p, true);
-  return p.efeito.acao === "estado_entrada"
-    ? reciboDaOperacao(c, p.operacao, "webhook_source", "webhook.source_updated", p.id)
+  return p.efeito.acao !== "editar_negocio"
+    ? reciboDaOperacao(
+        c,
+        p.operacao,
+        "webhook_source",
+        p.efeito.acao === "criar_entrada" ? "webhook.source_created" : "webhook.source_updated",
+        p.id,
+      )
     : reciboDaOperacao(c, p.operacao, "crm_lead", "lead.updated", p.id);
 }

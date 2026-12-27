@@ -46,6 +46,8 @@ export async function catalogoDoOperador(c: Pick<ContextoPlano, "usuario" | "org
         ) ||
           visiveis.has("/app/contacts")) &&
         (o.id !== "editar_setor" || modulos.includes("setores")) &&
+        (!["criar_entrada", "redirecionar_entrada"].includes(o.id) ||
+          visiveis.has("/app/kanban")) &&
         visiveis.has(o.tela) &&
         dependenciasVisiveis(o.id, visiveis) &&
         roleAtLeast(auth.org.role, o.papel) &&

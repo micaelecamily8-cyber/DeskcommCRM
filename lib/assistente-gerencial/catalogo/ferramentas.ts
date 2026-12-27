@@ -352,7 +352,7 @@ export function ferramentasDaConta({
     }),
     consultar_operacao_ia: tool({
       description:
-        "Consulta respostas_rapidas por título exato (null lista) e escopo, avisos_do_aparelho pelo nome do canal com exemplo ou null, canais, formulários, regras e disparos, melhorias, materiais, acervo por agente, acompanhamentos publicados e retornos de uma ficha.",
+        "Consulta respostas_rapidas por título exato (null lista) e escopo, avisos_do_aparelho pelo nome do canal com exemplo ou null, canais, entradas, destino_entrada por nome exato (funil e etapa da captação), formulários, regras e disparos, melhorias, materiais, acervo por agente, acompanhamentos publicados e retornos de uma ficha.",
       inputSchema: z.strictObject({ consulta: consultaOperacao }),
       execute: async ({ consulta }) => {
         try {
@@ -798,7 +798,7 @@ export function ferramentasDaConta({
           }),
           revisar_operacao: tool({
             description:
-              "Revisa alterações independentes. Respostas rápidas são textos da Inbox, sem envio. Para editar consulte antes por título exato e escopo, use null nos campos preservados. Pergunte se é pessoal ou da equipe se faltar. Para incluir ou remover uma exceção de pausa consulte avisos_do_aparelho com o trecho literal enviado pelo usuário e o canal. Para pausar ou reativar captação use nome e entrada de consultar_operacao_ia (fonte entradas). Para editar negócio aberto consulte consultar_rotina_do_negocio com os mesmos negocio, pessoa e regra null. Valor único em centavos na moeda consultada, fechamento previsto AAAA-MM-DD. Preencha com null cada campo a preservar. Agrupe os campos do mesmo negócio em uma ação.",
+              "Revisa alterações independentes. Respostas rápidas são textos da Inbox, sem envio. Para editar consulte antes por título exato e escopo, use null nos campos preservados. Pergunte se é pessoal ou da equipe se faltar. Para incluir ou remover uma exceção de pausa consulte avisos_do_aparelho com o trecho literal enviado pelo usuário e o canal. Para criar_entrada ou redirecionar_entrada, informe nome da entrada, funil e etapa existentes. Consulte destino_entrada antes de redirecionar e use a referência entrada. A criação e a troca deixam a captação pausada. Não peça segredos. Para pausar ou reativar captação use nome e entrada de consultar_operacao_ia (fonte entradas). Para editar negócio aberto consulte consultar_rotina_do_negocio com os mesmos negocio, pessoa e regra null. Valor único em centavos na moeda consultada, fechamento previsto AAAA-MM-DD. Preencha com null cada campo a preservar. Agrupe os campos do mesmo negócio em uma ação.",
             inputSchema: pedidosDeOperacao,
             execute: async ({ acoes }) => {
               const ordem = ++pedidosDePlano;

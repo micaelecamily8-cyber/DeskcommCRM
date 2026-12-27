@@ -1,4 +1,5 @@
 import "server-only";
+import { consultarDestino } from "./captacao-do-operador";
 import { randomUUID } from "node:crypto";
 import { recebimentosDaEntrada } from "@/lib/operacao/entradas-automaticas";
 import { listarRegrasAutomaticas, execucoesDasRegras } from "@/lib/operacao/regras-automaticas";
@@ -38,6 +39,7 @@ export const telaOperacao = {
   avisos_do_aparelho: "/app/connections",
   canais: "/app/connections",
   entradas: "/app/webhooks",
+  destino_entrada: "/app/webhooks",
   recebimentos: "/app/webhooks",
   regras: "/app/webhooks",
   execucoes: "/app/webhooks",
@@ -103,6 +105,9 @@ export async function consultarOperacao(
         pode_incluir_arquivados: r.schemaOutdated,
       };
     }
+    case "destino_entrada":
+      exigir(telas.includes("/app/kanban"), negado);
+      return consultarDestino(c, q.nome, (x) => guardar(f.entradas, x));
     case "entradas": {
       await acesso(c, "webhook_sources");
       // A listagem administrativa também lê colunas cifradas. Esta consulta usa

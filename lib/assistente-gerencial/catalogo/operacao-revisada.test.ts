@@ -15,6 +15,9 @@ const ctx = vi.hoisted(() => ({
   conferir: vi.fn(),
   gravar: vi.fn(),
   entrada: vi.fn(),
+  criar: vi.fn(),
+  redirecionar: vi.fn(),
+  resolver: vi.fn(),
   suporte: vi.fn(),
   antes: vi.fn(),
   disparo: vi.fn(),
@@ -22,13 +25,19 @@ const ctx = vi.hoisted(() => ({
 vi.mock("./catalogo-do-operador", () => ({ catalogoDoOperador: ctx.catalogo }));
 vi.mock("./rotina-do-negocio", () => ({ localizarNegocio: ctx.lead }));
 vi.mock("@/app/api/v1/leads/_handler", () => ({ updateLeadHandler: ctx.gravar }));
-vi.mock("@/lib/operacao/entradas-automaticas", () => ({ definirEntradaRevisada: ctx.entrada }));
+vi.mock("./funil-da-rotina", () => ({ resolverRecorte: ctx.resolver }));
+vi.mock("@/lib/operacao/entradas-automaticas", () => ({
+  definirEntradaRevisada: ctx.entrada,
+  criarEntradaPausada: ctx.criar,
+  redirecionarEntradaPausada: ctx.redirecionar,
+}));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: ctx.suporte }));
 vi.mock("../recibo-do-operador", () => ({ reciboDaOperacao: ctx.conferir }));
 vi.mock("./preparar-plano", () => ({
   acesso: async () => ({ org: { role: "manager" }, user: { idioma: "pt" } }),
   semDisparo: ctx.disparo,
+  termo: (v: string) => v,
   Impedimento: class extends Error {},
   mudou: "mudou",
   unico: (xs: unknown[], msg: string) => {
@@ -51,8 +60,9 @@ const lead = {
   currency: "BRL",
   expected_close_date: null,
 };
+const idDaEntrada: string = randomUUID();
 const fonte = {
-  id: randomUUID(),
+  id: idDaEntrada,
   name: "Feira",
   kind: "form",
   updated_at: "v1",
@@ -88,6 +98,10 @@ function from() {
   const q = {
     select: () => q,
     eq: () => q,
+    ilike: () => q,
+    maybeSingle: () => ({
+      throwOnError: async () => ({ data: { name: "Anterior", is_archived: false } }),
+    }),
     limit: () => q,
     throwOnError: async () => ({ data: banco.fontes }),
     single: async () => ({ data: { valor_pelas_vendas: banco.derivado } }),
@@ -197,4 +211,117 @@ it("recusa campos estranhos, data inexistente e lote acima do limite", () => {
     Array(9).fill(editar),
   ])
     expect(pedidosDeOperacao.safeParse({ acoes }).success).toBe(false);
+});
+
+const criar = {
+  acao: "criar_entrada" as const,
+  nome: "Feira",
+  funil: "Vendas",
+  etapa: "Propostas",
+};
+const destino = {
+  funil: { id: lead.pipeline_id, nome: "Vendas", versao: "01" },
+  etapa: { id: randomUUID(), nome: "Propostas", versao: "02" },
+};
+const trocar = { ...criar, acao: "redirecionar_entrada" as const, entrada: pausar.entrada };
+const existente = { ...fonte, is_active: false, kind: "lead_capture" };
+function captar() {
+  ctx.catalogo.mockResolvedValue([{ id: criar.acao }, { id: trocar.acao }]);
+  ctx.resolver.mockResolvedValue(destino);
+  banco.fontes = [];
+}
+it("não aceita credenciais, URL, empresa, ativação ou identificador arbitrário na criação", () => {
+  for (const extra of [
+    { secret: "privado" },
+    { path_token: "endereco" },
+    { organization_id: c.org },
+    { ativa: true },
+    { id: fonte.id },
+  ])
+    expect(pedidosDeOperacao.safeParse({ acoes: [{ ...criar, ...extra }] }).success).toBe(false);
+});
+it("não grava a proposta, recusa nomes repetidos e exige a versão da etapa aprovada", async () => {
+  captar();
+  const planos = await proporOperacoes(c, [criar, criar], entradas, negocios);
+  expect(() => incluirAjustesRevisados([], planos)).toThrow();
+  const p = passoOperacaoRevisada.parse(planos[0]?.dados.passos[0]);
+  expect(ctx.criar).not.toHaveBeenCalled();
+  banco.fontes = [existente];
+  await expect(gravarOperacao(c, p, ctx.antes)).rejects.toThrow(/existe/);
+  banco.fontes = [];
+  ctx.resolver.mockResolvedValue({ ...destino, etapa: { ...destino.etapa, versao: "03" } });
+  await expect(gravarOperacao(c, p, ctx.antes)).rejects.toThrow("mudou");
+  expect(ctx.antes).not.toHaveBeenCalled();
+  expect(ctx.criar).not.toHaveBeenCalled();
+});
+it("cria com o id da revisão e só confere uma entrada pausada no destino aprovado com recibo", async () => {
+  captar();
+  const [plano] = await proporOperacoes(c, [criar], entradas, negocios);
+  const p = passoOperacaoRevisada.parse(plano?.dados.passos[0]);
+  await gravarOperacao(c, p, ctx.antes);
+  expect(ctx.criar).toHaveBeenCalledWith(
+    expect.objectContaining({ organizationId: c.org, requestId: p.operacao }),
+    p.id,
+    { name: criar.nome, default_pipeline_id: lead.pipeline_id, default_stage_id: destino.etapa.id },
+  );
+  const x = {
+    ...existente,
+    id: p.id,
+    authorize_ai_on_capture: false,
+    default_stage_id: destino.etapa.id,
+  };
+  banco.fontes = [{ ...x, is_active: true }];
+  await expect(conferirOperacao(c, p)).rejects.toThrow(/ativa/);
+  banco.fontes = [{ ...x, authorize_ai_on_capture: true }];
+  await expect(conferirOperacao(c, p)).rejects.toThrow(/mudou/);
+  expect(ctx.conferir).not.toHaveBeenCalled();
+  banco.fontes = [x];
+  await conferirOperacao(c, p);
+  expect(ctx.conferir).toHaveBeenCalledWith(
+    c,
+    p.operacao,
+    "webhook_source",
+    "webhook.source_created",
+    p.id,
+  );
+});
+it("só redireciona uma entrada consultada, pausada e sem concorrência", async () => {
+  captar();
+  banco.fontes = [existente];
+  await expect(proporOperacoes(c, [trocar], new Map(), negocios)).rejects.toThrow(/Consulte/);
+  const [plano] = await proporOperacoes(c, [trocar], entradas, negocios);
+  const p = passoOperacaoRevisada.parse(plano?.dados.passos[0]);
+  for (const x of [
+    { ...existente, is_active: true },
+    { ...existente, kind: "outro" },
+    { ...existente, updated_at: "v2" },
+    { ...existente, authorize_ai_on_capture: false },
+  ]) {
+    banco.fontes = [x];
+    await expect(gravarOperacao(c, p, ctx.antes)).rejects.toThrow();
+  }
+  expect(ctx.redirecionar).not.toHaveBeenCalled();
+  expect(ctx.antes).not.toHaveBeenCalled();
+  banco.fontes = [existente];
+  await gravarOperacao(c, p, ctx.antes);
+  expect(ctx.redirecionar).toHaveBeenCalledWith(
+    expect.objectContaining({ organizationId: c.org }),
+    {
+      id: fonte.id,
+      versao: fonte.updated_at,
+      default_pipeline_id: lead.pipeline_id,
+      default_stage_id: destino.etapa.id,
+    },
+  );
+  banco.fontes = [{ ...existente, updated_at: "v2" }];
+  await expect(conferirOperacao(c, p)).rejects.toThrow(/mudou/);
+  banco.fontes = [{ ...existente, updated_at: "v2", default_stage_id: destino.etapa.id }];
+  await conferirOperacao(c, p);
+  expect(ctx.conferir).toHaveBeenCalledWith(
+    c,
+    p.operacao,
+    "webhook_source",
+    "webhook.source_updated",
+    p.id,
+  );
 });

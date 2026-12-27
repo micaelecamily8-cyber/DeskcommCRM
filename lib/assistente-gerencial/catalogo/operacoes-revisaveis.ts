@@ -2,6 +2,22 @@ import { operacoes as porContato } from "../operacoes-revisaveis";
 export const operacoes = [
   ...porContato,
   {
+    id: "criar_entrada",
+    nome: "Criar entrada de contatos pausada em uma etapa do funil",
+    mcp: "crm_create_webhook_source",
+    papel: "manager",
+    tela: "/app/webhooks",
+    rota: null,
+  },
+  {
+    id: "redirecionar_entrada",
+    nome: "Trocar o destino de uma entrada de contatos pausada",
+    mcp: null,
+    papel: "manager",
+    tela: "/app/webhooks",
+    rota: null,
+  },
+  {
     id: "criar_resposta",
     nome: "Criar resposta rápida sem enviar",
     mcp: null,
@@ -592,6 +608,8 @@ export const preparacao = {
   editar_resposta: "revisar_operacao",
   incluir_excecao: "revisar_operacao",
   remover_excecao: "revisar_operacao",
+  criar_entrada: "revisar_operacao",
+  redirecionar_entrada: "revisar_operacao",
   estado_entrada: "revisar_operacao",
   editar_negocio: "revisar_operacao",
   testar_agente: "preparar_agente",

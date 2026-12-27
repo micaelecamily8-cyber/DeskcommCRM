@@ -14,12 +14,32 @@ const alteracao = z.strictObject({
   fechamento: z.iso.date().nullable(),
 });
 const estado = z.strictObject({ acao: z.literal("estado_entrada"), nome, ativa: z.boolean() });
+const alvo = { nome: nome.max(120), funil: nome, etapa: nome };
+const local = z.strictObject({ id: z.uuid(), nome: z.string(), versao: z.string() });
+const destino = z.strictObject({ funil: local, etapa: local });
+const captacao = z.strictObject({
+  acao: z.enum(["criar_entrada", "redirecionar_entrada"]),
+  nome: alvo.nome,
+  destino,
+  anterior: z
+    .strictObject({
+      funil: z.uuid(),
+      etapa: z.uuid(),
+      nome_funil: z.string(),
+      nome_etapa: z.string(),
+      autoriza_ia: z.boolean(),
+    })
+    .nullable(),
+});
+export type Captacao = z.infer<typeof captacao>;
 export const pedidosDeOperacao = z.strictObject({
   acoes: z
     .array(
       z.discriminatedUnion("acao", [
         ...ajustesDeAtendimento,
         alteracao,
+        z.strictObject({ acao: z.literal("criar_entrada"), ...alvo }),
+        z.strictObject({ acao: z.literal("redirecionar_entrada"), ...alvo, entrada: z.uuid() }),
         estado.extend({ entrada: z.uuid() }),
       ]),
     )
@@ -37,6 +57,7 @@ export const passoOperacaoRevisada = z.strictObject({
   id: z.uuid(),
   versao: z.string(),
   efeito: z.discriminatedUnion("acao", [
+    captacao,
     estado.extend({ tipo: z.string(), autoriza_ia: z.boolean(), funil: z.uuid(), etapa: z.uuid() }),
     z.strictObject({
       acao: z.literal("editar_negocio"),
