@@ -45,6 +45,8 @@ export async function catalogoDoOperador(c: Pick<ContextoPlano, "usuario" | "org
           o.id,
         ) ||
           visiveis.has("/app/contacts")) &&
+        (o.id !== "tarefa_de_entrada" ||
+          (visiveis.has("/app/kanban") && visiveis.has("/app/tasks"))) &&
         (o.id !== "editar_setor" || modulos.includes("setores")) &&
         (!["criar_entrada", "redirecionar_entrada"].includes(o.id) ||
           visiveis.has("/app/kanban")) &&
@@ -68,7 +70,10 @@ export async function catalogoDoOperador(c: Pick<ContextoPlano, "usuario" | "org
           ["/app/inbox", "/app/contacts", "/app/kanban"].includes(tela),
         ),
       }),
-      efeito: o.mcp && o.id !== "memoria" ? catalogEntry(o.mcp)?.oQueToca : o.nome,
+      efeito:
+        o.mcp && !["memoria", "estado_regra", "editar_instrucao_agente"].includes(o.id)
+          ? catalogEntry(o.mcp)?.oQueToca
+          : o.nome,
     }));
 }
 export async function conferirCatalogoDoPlano(c: ContextoPlano, dados: DadosDoPlano) {
@@ -111,10 +116,15 @@ export async function conferirCatalogoDoPlano(c: ContextoPlano, dados: DadosDoPl
 export function operacaoDoPasso(p: Passo): Operacao | undefined {
   if (p.tipo === "configurar_atendimento" || p.tipo === "operacao_revisada") return p.efeito.acao;
   if (p.tipo === "etapa_do_funil" || p.tipo === "versao_do_agente") return p.pedido.acao;
-  if (p.tipo === "rascunho") return p.conteudo.recurso;
-  if (p.tipo === "agente") return p.operacao.tipo === "teste" ? "testar_agente" : "agente";
-  if (p.tipo === "regra" || p.tipo === "vinculo_da_regra" || p.tipo === "etiqueta_da_regra")
-    return "automacao";
+  if (p.tipo === "rascunho") {
+    if (p.conteudo.recurso === "automacao" && p.conteudo.efeito.acao === "tarefa_de_entrada")
+      return "tarefa_de_entrada";
+    return p.conteudo.recurso;
+  }
+  if (p.tipo === "agente")
+    return p.operacao.tipo === "teste" ? "testar_agente" : "editar_instrucao_agente";
+  if (p.tipo === "regra") return "estado_regra";
+  if (p.tipo === "vinculo_da_regra" || p.tipo === "etiqueta_da_regra") return "automacao";
   if (
     p.tipo === "espera" ||
     p.tipo === "publicacao" ||

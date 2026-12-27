@@ -114,7 +114,7 @@ function descrever(p: Passo, texto: string) {
         passo_do_negocio: a.negocio === null ? null : a.negocio + 1,
       };
     case "tratamento":
-      return { ...base, campo: a.campo, novo: citado(a.depois) };
+      return { ...base, campo: a.campo ?? "display_name", novo: citado(a.depois) };
     case "ficha":
       return { ...base, nome: citado(a.nome) };
     case "reservar":
@@ -141,14 +141,36 @@ function descrever(p: Passo, texto: string) {
         }),
       };
     }
+    case "agente":
+      return {
+        ...base,
+        nome: citado(a.nome),
+        modo:
+          a.operacao.tipo === "teste"
+            ? "simular"
+            : a.operacao.trecho === null
+              ? "acrescentar"
+              : "substituir",
+        publicar: false,
+      };
     case "regra":
       return {
         ...base,
         ativa: a.ativa,
         nome: citado(a.nome),
+        ...("tarefa_da_etapa" in a &&
+          a.tarefa_da_etapa && {
+            etapa: citado(a.tarefa_da_etapa.etapa.name),
+            funil: citado(a.tarefa_da_etapa.funil.name),
+            etiqueta: citado(a.entrada),
+            titulo: citado(a.tarefa_da_etapa.titulo),
+            dias: a.tarefa_da_etapa.vence_em_dias,
+            para: "dono_do_negocio",
+          }),
         ...("tarefa_da_entrada" in a &&
           a.tarefa_da_entrada && {
             entrada: citado(a.tarefa_da_entrada.entrada.nome),
+            etiqueta: citado(a.tarefa_da_entrada.etiqueta),
             funil: citado(a.tarefa_da_entrada.funil.name),
             titulo: citado(a.tarefa_da_entrada.titulo),
             dias: a.tarefa_da_entrada.vence_em_dias,

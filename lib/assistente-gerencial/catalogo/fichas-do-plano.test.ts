@@ -513,3 +513,34 @@ it("prepara grupos diferentes juntos e recusa sobreposição antes de gravar", a
   expect(tarefa).not.toHaveBeenCalled();
   expect(abrir).not.toHaveBeenCalled();
 });
+
+it("combina campos distintos na mesma ficha e rejeita duas correções do mesmo campo", async () => {
+  banco.contacts![0]!.display_name = null;
+  const proporCorrecao = (passos: unknown[]) =>
+    prepararObjetivo(
+      c,
+      "/app/contacts",
+      "UTC",
+      pedidoComposto.parse({
+        objetivo: "Corrigir cadastro na feira",
+        comercial: { publico: { por: "nomes", nomes: ["Joana"] }, passos },
+        cadastros: null,
+        atendimentos: null,
+      }),
+    );
+  const nome = { tipo: "tratamento", depois: "Jô" };
+  const email = { tipo: "tratamento", campo: "email", depois: "jo@example.test" };
+  const [plano] = await proporCorrecao([nome, email]);
+  expect(plano!.dados.passos).toMatchObject([
+    { ...nome, contato: { id: cliente } },
+    { ...email, contato: { id: cliente } },
+  ]);
+  await expect(
+    proporCorrecao([nome, { ...nome, campo: "display_name", depois: "Jojô" }]),
+  ).rejects.toThrow("repetidos");
+  await expect(proporCorrecao([email, { ...email, depois: "outra@example.test" }])).rejects.toThrow(
+    "repetidos",
+  );
+  expect(banco.contacts![0]).toMatchObject({ email: joana.email, display_name: null });
+  expect(rpc).not.toHaveBeenCalled();
+});

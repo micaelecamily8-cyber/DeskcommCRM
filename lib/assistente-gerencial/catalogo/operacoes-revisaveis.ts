@@ -2,6 +2,30 @@ import { operacoes as porContato } from "../operacoes-revisaveis";
 export const operacoes = [
   ...porContato,
   {
+    id: "tarefa_de_entrada",
+    nome: "Preparar regra pausada de tarefa para negócios novos de uma entrada específica",
+    mcp: null,
+    papel: "manager",
+    tela: "/app/webhooks",
+    rota: "POST /api/v1/automation-rules",
+  },
+  {
+    id: "estado_regra",
+    nome: "Ativar ou pausar uma regra compatível após conferir filtros e alcance",
+    mcp: "crm_set_automation_rule_active",
+    papel: "manager",
+    tela: "/app/webhooks",
+    rota: "PATCH /api/v1/automation-rules/[id]",
+  },
+  {
+    id: "editar_instrucao_agente",
+    nome: "Acrescentar ou substituir instruções em um rascunho existente, sem publicar",
+    mcp: "crm_save_ai_agent_draft",
+    papel: "admin",
+    tela: "/app/ai/agents",
+    rota: null,
+  },
+  {
     id: "criar_entrada",
     nome: "Criar entrada de contatos pausada em uma etapa do funil",
     mcp: "crm_create_webhook_source",
@@ -604,6 +628,9 @@ export type Operacao = (typeof operacoes)[number]["id"];
 
 // A IA recebe o nome da ferramenta de preparação junto de cada operação visível.
 export const preparacao = {
+  tarefa_de_entrada: "propor_rotina",
+  estado_regra: "propor_plano",
+  editar_instrucao_agente: "preparar_agente",
   criar_resposta: "revisar_operacao",
   editar_resposta: "revisar_operacao",
   incluir_excecao: "revisar_operacao",

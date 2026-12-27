@@ -128,3 +128,17 @@ O fechamento do ciclo cabe ao motor de automações e à fila do CRM. Na etapa 2
 **Rastreabilidade.** A janela usa `app/api/v1/assistente-gerencial/revisoes/route.ts` e `lib/assistente-gerencial/progresso-do-plano.ts`. O evento de auditoria `assistant.plan_step_verified` indica quando a confirmação veio de consulta. O registro de automação indica `recuperada` quando reutilizou uma tarefa. Em Tarefas e no histórico do negócio, o operador pode conferir a tarefa e sua atividade. Os testes de progresso, diagnóstico e criação cobrem perda de resposta, cancelamento, ausência de prova e repetição.
 
 **Limites.** A identidade vale para a criação avulsa com índice da ação no motor e enquanto existir a linha da tarefa. Não alcança tarefas antigas com ID aleatório, anexos em pendências, eventos diferentes ou mensagens externas. Trocar o título da tarefa salva ou reatribuí-la pode impedir a confirmação. Não há garantia de execução única de todos os efeitos secundários de uma regra.
+
+## Etapa 23 — Autonomia por operação
+
+A conversa do assistente opcional oferece as operações de `lib/assistente-gerencial/catalogo/operacoes-revisaveis.ts` conforme a identidade da sessão, as telas disponíveis e o papel na empresa. O catálogo informa como preparar a revisão. A execução mantém as permissões da operação nativa e a trilha de auditoria. O agente de atendimento não participa da decisão.
+
+| Pedido | Preparação | Verificação |
+| --- | --- | --- |
+| Corrigir campos de uma pessoa e continuar o trabalho comercial | Um grupo por público, com um passo por campo. Para e-mail e telefone há restrições de identificação e de origem do valor. | A chave de repetição combina ficha e campo. A ausência de campo significa nome de preferência. Dois valores para o mesmo campo exigem revisão. |
+| Criar uma rotina por entrada de contatos | `propor_rotina` exige a entrada, o funil e a visibilidade de tarefas para essa operação no catálogo. | Começa pausada. A ativação ou pausa de regra compatível segue revisão própria por `propor_plano`. |
+| Alterar instruções de um agente | `preparar_agente` exige administrador. Acrescenta ou substitui no rascunho existente. | O servidor confere a revisão e relê a instrução. Publicar é uma operação separada. |
+
+A segunda leitura distingue o campo padrão, a edição e o teste de rascunho. Para regras de tarefa ela recebe os filtros de entrada ou etapa e a etiqueta quando citados pelo usuário. Omite o conteúdo privado do rascunho. O parecer não concede permissão de escrita.
+
+**Manutenção.** O teste `contratos-do-operador.test.ts` cruza telas, métodos de rota e papel mínimo das referências MCP. O teste da conversa confere a presença dos preparadores e sua ausência no modo de orientação. A associação com uma ferramenta indica o efeito relacionado. A cobertura de parâmetros, o uso pelo modelo e o resultado persistido exigem provas próprias. A confirmação continua individual. Uma falha posterior preserva os passos concluídos e a revisão salva.

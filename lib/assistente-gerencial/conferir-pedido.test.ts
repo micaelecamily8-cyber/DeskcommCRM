@@ -43,3 +43,46 @@ it.each(["sim", "", '{"estado":"coberto","pergunta":null,"executar":true}', '{"e
     expect((await conferirPedido(pedido)).estado).toBe("indisponivel");
   },
 );
+
+it("distingue filtros e edição de instruções sem repassar o conteúdo privado do rascunho", async () => {
+  const contato = { nome: "Lia" };
+  const regra = { tipo: "regra", ativa: true, nome: "Triagem" };
+  const tarefa = { funil: { name: "Loja" }, titulo: "Ligar", vence_em_dias: 1 };
+  const passos = [
+    { tipo: "catalogo", acao: { tipo: "tratamento", contato, depois: "Li" } },
+    { ...regra, entrada: "VIP", tarefa_da_etapa: { ...tarefa, etapa: { name: "Orçamento" } } },
+    { ...regra, tarefa_da_entrada: { ...tarefa, etiqueta: "VIP", entrada: { nome: "Feira" } } },
+    {
+      tipo: "catalogo",
+      acao: {
+        tipo: "agente",
+        nome: "Loja",
+        operacao: { tipo: "instrucao", trecho: "Trecho privado", texto: "Instrução privada" },
+      },
+    },
+  ];
+  vi.mocked(responderComIaDaEmpresa).mockImplementationOnce(async (p) => {
+    const resumo = JSON.stringify(p.messages);
+    expect(resumo).not.toMatch(/Trecho privado|Instrução privada/);
+    const msg = p.messages[0]!;
+    const dados = JSON.parse(String(msg.content));
+    expect(dados.revisoes[0]).toMatchObject([
+      { campo: "display_name", novo: "Li" },
+      { etapa: "Orçamento", etiqueta: "VIP", dias: 1, para: "dono_do_negocio" },
+      { entrada: "Feira", etiqueta: "VIP", dias: 1 },
+      { modo: "substituir", publicar: false },
+    ]);
+    return { result: { text: '{"estado":"coberto","pergunta":null}' } } as never;
+  });
+  expect(
+    (
+      await conferirPedido({
+        ...pedido,
+        mensagens: [
+          { role: "user", content: "Lia, Li, Triagem, Loja, Orçamento, VIP, Feira, Ligar" },
+        ],
+        planos: [{ dados: { passos } } as unknown as Plano],
+      })
+    ).estado,
+  ).toBe("coberto");
+});

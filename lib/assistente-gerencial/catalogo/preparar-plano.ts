@@ -296,7 +296,7 @@ export async function proporPlano(
           : p.tipo === "tarefa"
             ? [p.tipo, p.contato.id, p.negocio, p.titulo, p.prazo, p.responsavel?.id ?? usuario]
             : p.tipo === "tratamento"
-              ? [p.tipo, p.contato.id]
+              ? [p.tipo, p.contato.id, p.campo ?? "display_name"]
               : [p.tipo, p.id],
       ),
     );
