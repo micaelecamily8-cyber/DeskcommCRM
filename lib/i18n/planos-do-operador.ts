@@ -8,6 +8,7 @@ export const TEXTOS_PLANOS_DO_OPERADOR = {
     en: "Show in the Inbox bar",
     es: "Mostrar en la barra de la bandeja",
   },
+  Tarefa: { en: "Task", es: "Tarea" },
   Atalho: { en: "Shortcut", es: "Atajo" },
   "Só para mim": { en: "Only me", es: "Solo para mí" },
   "Toda a equipe": { en: "Entire team", es: "Todo el equipo" },
