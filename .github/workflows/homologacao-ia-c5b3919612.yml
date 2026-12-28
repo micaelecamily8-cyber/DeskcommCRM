@@ -1,4 +1,4 @@
-name: Homologação isolada do assistente 0fc2287a19
+name: Homologação isolada do assistente 49f6d0da80
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: ["ci/homologacao-ia-c5b3919612"]
 
 concurrency:
-  group: homologacao-ia-c5b3919612
+  group: homologacao-ia-49f6d0da80
   cancel-in-progress: false
 
 permissions:
@@ -29,12 +29,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 0fc2287a197b7e84ef022acb5ac7470813571737
+          ref: 49f6d0da805e316de31788b255a573619f1da5a3
           persist-credentials: false
       - name: Conferir a versão e a árvore do pacote
         run: |
-          test "$(git rev-parse HEAD)" = 0fc2287a197b7e84ef022acb5ac7470813571737
-          test "$(git rev-parse HEAD^{tree})" = 9679870baa146ea2bfdcbb09c865b650c3fa118e
+          test "$(git rev-parse HEAD)" = 49f6d0da805e316de31788b255a573619f1da5a3
+          test "$(git rev-parse HEAD^{tree})" = 3ab08fa7f2add0df895b00fed56b393cbc3e2a1c
           echo "4d9ad43e2cb0cdd607821697b9a6e4a20e50270f9547f26f2aafa425f17df7cf  supabase/baseline.sql" | sha256sum -c -
       - uses: ./.github/actions/preparar-node
       - name: Testes de produto
