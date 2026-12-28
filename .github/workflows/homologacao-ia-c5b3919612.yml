@@ -1,4 +1,4 @@
-name: Homologação isolada do assistente c5b3919612
+name: Homologação isolada do assistente 0fc2287a19
 
 on:
   workflow_dispatch:
@@ -29,13 +29,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: c5b3919612535cc54bfb8f8bb5f63b29e7eeedd5
+          ref: 0fc2287a197b7e84ef022acb5ac7470813571737
           persist-credentials: false
       - name: Conferir a versão e a árvore do pacote
         run: |
-          test "$(git rev-parse HEAD)" = c5b3919612535cc54bfb8f8bb5f63b29e7eeedd5
-          test "$(git rev-parse HEAD^{tree})" = 811dacfc9520ec7f58ce7d1955b2ff8a296b3e5d
-          echo "098fe402ff33d87637af891e0b382b86d06c314bf2207318b9e31585bf8c8fbc  supabase/baseline.sql" | sha256sum -c -
+          test "$(git rev-parse HEAD)" = 0fc2287a197b7e84ef022acb5ac7470813571737
+          test "$(git rev-parse HEAD^{tree})" = 9679870baa146ea2bfdcbb09c865b650c3fa118e
+          echo "4d9ad43e2cb0cdd607821697b9a6e4a20e50270f9547f26f2aafa425f17df7cf  supabase/baseline.sql" | sha256sum -c -
       - uses: ./.github/actions/preparar-node
       - name: Testes de produto
         if: startsWith(matrix.tarefa, 'unit-')
@@ -108,7 +108,7 @@ jobs:
           const read=f=>fs.readFileSync(f,'utf8').replaceAll('\r\n','\n')
           const pre=read('scripts/test-db.sh').split('echo "==> prelude:')[1].split("psql_install <<'SQL'\n")[1].split('\nSQL\n')[0]
           const candidato=read('supabase/baseline.sql')
-          assert.equal(require('node:crypto').createHash('sha256').update(candidato).digest('hex'),'098fe402ff33d87637af891e0b382b86d06c314bf2207318b9e31585bf8c8fbc')
+          assert.equal(require('node:crypto').createHash('sha256').update(candidato).digest('hex'),'4d9ad43e2cb0cdd607821697b9a6e4a20e50270f9547f26f2aafa425f17df7cf')
           const ref={update:"9db790a505220fc31eaa51cd346ca4a1fa829fb3",anterior:"c36789e6863fc9287701a78c5f9a82b8882650ba",studio:"db471301c728fa19d0dd32d5919e64dec913c68e",tardia:"9db790a505220fc31eaa51cd346ca4a1fa829fb3"}[process.argv[2]]||"9db790a505220fc31eaa51cd346ca4a1fa829fb3"
           const nova=read('supabase/migrations/20261228183100_9826_retomada_de_planos_do_assistente.sql')
           assert(candidato.includes(nova))
